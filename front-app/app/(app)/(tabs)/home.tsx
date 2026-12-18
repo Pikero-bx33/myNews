@@ -16,9 +16,11 @@ import { BrandLogo } from '@/components/branding/brand-logo';
 import { ArticleCard } from '@/components/feed/article-card';
 import { useFeedRefresh } from '@/components/preferences/feed-refresh-context';
 import { EmptyState } from '@/components/ui/empty-state';
+import { TextButton } from '@/components/ui/text-button';
 import { getWebContentContainerStyle } from '@/components/ui/web-content-container';
 import { updateArticleState, type ArticleUserState } from '@/lib/api/articles';
-import { FeedRequestError, getFeed, type FeedArticle } from '@/lib/api/feed';
+import { FeedRequestError, getFeed, getFeedUnavailableMessage, type FeedArticle, type FeedFreshness, type FeedUnavailableReason } from '@/lib/api/feed';
+import { formatFeedUpdatedAt } from '@/lib/feed-freshness';
 import { hydrateArticleStates, setArticleState, toArticleStatesById } from '@/store/article-states-slice';
 import type { AppDispatch, RootState } from '@/store/store';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
@@ -45,13 +47,15 @@ export default function HomeScreen() {
   const [articles, setArticles] = useState<FeedArticle[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorReason, setErrorReason] = useState<FeedUnavailableReason>();
   const [hasMore, setHasMore] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
-  const [isStale, setIsStale] = useState(false);
+  const [freshness, setFreshness] = useState<FeedFreshness | undefined>();
+  const [staleReason, setStaleReason] = useState<FeedUnavailableReason>();
   const [page, setPage] = useState(1);
 
   const handleFeedError = useCallback((error: unknown) => {
@@ -63,6 +67,7 @@ export default function HomeScreen() {
     setErrorMessage(
       error instanceof Error ? error.message : 'Impossible de charger vos actualités. Réessayez.',
     );
+    setErrorReason(error instanceof FeedRequestError ? error.reason : undefined);
   }, []);
 
   const loadFirstPage = useCallback(
@@ -74,12 +79,14 @@ export default function HomeScreen() {
         setArticles([]);
         setHasMore(false);
         setPage(1);
-        setIsStale(false);
+        setFreshness(undefined);
+        setStaleReason(undefined);
         setIsRefreshing(false);
         setIsInitialLoading(true);
       }
       setIsLoadingMore(false);
       setErrorMessage(null);
+      setErrorReason(undefined);
       setRefreshError(null);
       setLoadMoreError(null);
 
@@ -89,7 +96,8 @@ export default function HomeScreen() {
         setArticles(feed.articles);
         setPage(feed.pagination.page);
         setHasMore(feed.pagination.hasMore);
-        setIsStale(feed.freshness?.isStale ?? false);
+        setFreshness(feed.freshness);
+        setStaleReason(feed.freshness?.isStale ? feed.freshness.unavailableReason ?? 'provider_unavailable' : undefined);
         dispatch(hydrateArticleStates(toArticleStatesById(feed.articles)));
       } catch (error) {
         if (requestVersion === feedRequestVersion.current) {
@@ -128,7 +136,7 @@ export default function HomeScreen() {
       setArticles((currentArticles) => appendUniqueArticles(currentArticles, feed.articles));
       setPage(feed.pagination.page);
       setHasMore(feed.pagination.hasMore);
-      if (feed.freshness?.isStale) setIsStale(true);
+      if (feed.freshness?.isStale) setStaleReason(feed.freshness.unavailableReason ?? 'provider_unavailable');
       dispatch(hydrateArticleStates(toArticleStatesById(feed.articles)));
     } catch (error) {
       if (requestVersion !== feedRequestVersion.current) return;
@@ -181,18 +189,23 @@ export default function HomeScreen() {
   }
 
   if (errorMessage) {
+    const quotaExhausted = errorReason === 'quota_exhausted';
     return (
       <View style={styles.centeredContainer}>
         <Text style={styles.error}>{errorMessage}</Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => void loadFirstPage()}
+          onPress={() => quotaExhausted ? router.navigate('/saved') : void loadFirstPage()}
           style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}>
-          <Text style={styles.retryButtonText}>Réessayer</Text>
+          <Text style={styles.retryButtonText}>{quotaExhausted ? 'Voir mes articles enregistrés' : 'Réessayer'}</Text>
         </Pressable>
+        {quotaExhausted ? <TextButton label="Réessayer" onPress={() => void loadFirstPage()} /> : null}
       </View>
     );
   }
+
+  const updatedAtLabel = freshness ? formatFeedUpdatedAt(freshness.updatedAt) : null;
+  const staleMessage = staleReason ? getFeedUnavailableMessage(staleReason) : null;
 
   return (
     <FlatList
@@ -218,8 +231,13 @@ export default function HomeScreen() {
           </View>
           <Text style={styles.title}>Vos actualités</Text>
           <Text style={styles.subtitle}>Votre sélection, selon vos centres d’intérêt.</Text>
-          {isStale ? <Text style={styles.subtitle}>Actualités déjà chargées. Le service d’actualisation est temporairement indisponible.</Text> : null}
-          {refreshError ? <Text style={styles.error}>{refreshError}</Text> : null}
+          <Text style={styles.freshness}>Actualités des 7 derniers jours{updatedAtLabel ? ` · ${updatedAtLabel}` : ''}</Text>
+          {staleMessage || refreshError ? (
+            <View style={styles.feedNotice} accessibilityLiveRegion="polite">
+              {articles.length > 0 ? <Text style={styles.noticeTitle}>Actualités déjà chargées</Text> : null}
+              <Text style={styles.subtitle}>{refreshError ?? staleMessage}</Text>
+            </View>
+          ) : null}
           {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
         </View>
       }
@@ -289,6 +307,13 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   error: { ...typography.bodySecondary, color: colors.error, textAlign: 'center' },
+  feedNotice: {
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.md,
+    gap: spacing.xs,
+    padding: spacing.md,
+  },
+  freshness: { ...typography.caption },
   header: { gap: spacing.sm, marginBottom: spacing.xl },
   list: { flex: 1 },
   listContent: {
@@ -314,6 +339,7 @@ const styles = StyleSheet.create({
   loadMoreContainer: { gap: spacing.sm, paddingTop: spacing.sm },
   loadMoreError: { ...typography.bodySecondary, color: colors.error, textAlign: 'center' },
   logoContainer: { alignItems: 'center', marginBottom: spacing.xl },
+  noticeTitle: { ...typography.body, fontFamily: 'Inter_600SemiBold' },
   retryButton: {
     alignItems: 'center',
     backgroundColor: colors.primary,

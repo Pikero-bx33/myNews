@@ -7,10 +7,11 @@ import {
   buildTheNewsApiFeedUrl,
   getTheNewsApiFeed,
   getTheNewsApiPublishedAfter,
+  getFeedUnavailableReason,
   TheNewsApiError,
   type FeedPreferences,
 } from "../providers/thenewsapi.js";
-import type { FeedArticle } from "../types/article.js";
+import type { FeedArticle, FeedUnavailableReason } from "../types/article.js";
 import { persistFeedArticles, serializeArticle } from "./articlePersistence.js";
 
 export const FEED_CACHE_FRESH_MS = 10 * 60 * 1000;
@@ -21,7 +22,7 @@ const PROVIDER_COOLDOWN_MS = 60 * 1000;
 type SharedFeedPage = {
   articles: FeedArticle[];
   pagination: { page: number; hasMore: boolean };
-  freshness: { updatedAt: string; isStale: boolean };
+  freshness: { updatedAt: string; isStale: boolean; unavailableReason?: FeedUnavailableReason };
 };
 
 // Share only editorial data. User states are read separately by the route.
@@ -36,7 +37,7 @@ export function getFeedCacheKey(preferences: FeedPreferences, page: number) {
   return createHash("sha256").update(url.toString()).digest("hex");
 }
 
-async function readCachedPage(cache: FeedCache, isStale: boolean): Promise<SharedFeedPage | null> {
+async function readCachedPage(cache: FeedCache, unavailableReason?: FeedUnavailableReason): Promise<SharedFeedPage | null> {
   const articles = await ArticleModel.find({
     _id: { $in: cache.articleIds },
     publishedAt: { $gte: new Date(getTheNewsApiPublishedAfter()) },
@@ -49,12 +50,16 @@ async function readCachedPage(cache: FeedCache, isStale: boolean): Promise<Share
 
   // An expired or missing article must not masquerade as an empty provider result.
   if (orderedArticles.length === 0 && cache.articleIds.length > 0) return null;
-  if (isStale && orderedArticles.length === 0) return null;
+  if (unavailableReason && orderedArticles.length === 0) return null;
 
   return {
     articles: orderedArticles,
     pagination: { page: cache.page, hasMore: cache.hasMore },
-    freshness: { updatedAt: cache.fetchedAt.toISOString(), isStale },
+    freshness: {
+      updatedAt: cache.fetchedAt.toISOString(),
+      isStale: Boolean(unavailableReason),
+      ...(unavailableReason ? { unavailableReason } : {}),
+    },
   };
 }
 
@@ -63,7 +68,7 @@ async function loadSharedPage(key: string, preferences: FeedPreferences, page: n
   const usableCache = cached && cached.expiresAt.getTime() > Date.now() ? cached : null;
 
   if (usableCache && Date.now() - usableCache.fetchedAt.getTime() < FEED_CACHE_FRESH_MS) {
-    const freshPage = await readCachedPage(usableCache, false);
+    const freshPage = await readCachedPage(usableCache);
     if (freshPage) return freshPage;
   }
 
@@ -80,7 +85,7 @@ async function loadSharedPage(key: string, preferences: FeedPreferences, page: n
       providerCooldown = { until: Date.now() + delay, error };
     }
     if (usableCache && usableCache.expiresAt.getTime() > Date.now()) {
-      const stalePage = await readCachedPage(usableCache, true);
+      const stalePage = await readCachedPage(usableCache, getFeedUnavailableReason(error));
       if (stalePage) return stalePage;
     }
     throw error;

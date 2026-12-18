@@ -24,26 +24,45 @@ export type FeedResponse = {
     page: number;
     hasMore: boolean;
   };
-  freshness?: {
-    updatedAt: string;
-    isStale: boolean;
-  };
+  freshness?: FeedFreshness;
+};
+
+export type FeedUnavailableReason = 'quota_exhausted' | 'rate_limited' | 'provider_unavailable';
+
+export type FeedFreshness = {
+  updatedAt: string;
+  isStale: boolean;
+  unavailableReason?: FeedUnavailableReason;
 };
 
 export class FeedRequestError extends Error {
-  constructor(message: string, public readonly status: number) {
+  constructor(message: string, public readonly status: number, public readonly reason?: FeedUnavailableReason) {
     super(message);
     this.name = 'FeedRequestError';
   }
 }
 
-const getErrorMessage = (status: number) => {
+export function getFeedUnavailableMessage(reason: FeedUnavailableReason) {
+  if (reason === 'quota_exhausted') {
+    return 'La limite quotidienne d’actualisation des actualités a été atteinte. Revenez plus tard. Vos articles enregistrés restent disponibles.';
+  }
+
+  if (reason === 'rate_limited') {
+    return 'Le service reçoit trop de demandes. Réessayez plus tard.';
+  }
+
+  return 'Impossible de charger vos actualités pour le moment. Réessayez plus tard.';
+}
+
+const getErrorMessage = (status: number, reason?: FeedUnavailableReason) => {
   if (status === 401) {
     return 'Votre session a expiré. Veuillez vous reconnecter.';
   }
 
-  if (status === 503) {
-    return 'Impossible de charger vos actualités pour le moment. Réessayez plus tard.';
+  if (reason) return getFeedUnavailableMessage(reason);
+
+  if (status === 503 || status === 502) {
+    return getFeedUnavailableMessage('provider_unavailable');
   }
 
   return 'Impossible de charger vos actualités. Réessayez.';
@@ -56,7 +75,14 @@ export async function getFeed(page = 1): Promise<FeedResponse> {
   );
 
   if (!response.ok) {
-    throw new FeedRequestError(getErrorMessage(response.status), response.status);
+    const body: unknown = await response.json().catch(() => null);
+    let reason: FeedUnavailableReason | undefined;
+    if (typeof body === 'object' && body !== null && 'code' in body) {
+      if (body.code === 'quota_exhausted' || body.code === 'rate_limited' || body.code === 'provider_unavailable') {
+        reason = body.code;
+      }
+    }
+    throw new FeedRequestError(getErrorMessage(response.status, reason), response.status, reason);
   }
 
   return response.json() as Promise<FeedResponse>;

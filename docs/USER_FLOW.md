@@ -63,6 +63,8 @@ The onboarding route group holds temporary state in a local React Context:
 
 The user must choose at least one content language and one topic. Keywords are optional, cannot be empty, and are deduplicated.
 
+The first onboarding step explains that myNews provides a gradually updated selection of recent articles. On Home, the user can see the news freshness window and when the feed was last successfully updated. If the daily provider quota is reached, the app explains the limitation and directs the user to Saved when no matching cached articles are available.
+
 | Step | Screen | Requirement |
 | ---- | ------ | ----------- |
 | 1 | Languages | At least one of French and English. |

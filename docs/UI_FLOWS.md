@@ -13,7 +13,7 @@ Authenticated user
 └── preferences exists → Home tab
 ```
 
-The onboarding state is local to the onboarding route group. Protected API calls retrieve the Better Auth cookie with `authClient.getCookie()` and send it in the `Cookie` header. A saved preference document marks onboarding as complete for the current user.
+The onboarding state is local to the onboarding route group. The first step introduces the gradually updated selection of recent articles. Protected API calls retrieve the Better Auth cookie with `authClient.getCookie()` and send it in the `Cookie` header. A saved preference document marks onboarding as complete for the current user.
 
 ## Personalized feed
 
@@ -24,10 +24,11 @@ Home
 │              → Voir plus d’articles → GET /api/v1/feed?page=n → append new article IDs only
 ├── [] → Empty-feed state
 ├── 409 Preferences required → Onboarding
+├── quota exhausted without cached articles → explanation, Saved action and manual retry
 └── network/provider error → Retry state
 ```
 
-The Home list supports pull-to-refresh. A refresh requests page 1 and replaces the loaded list on success; a failed refresh retains the currently displayed list and shows an error. An explicit Load More failure keeps the existing cards and retries the same next page. The backend may reuse a shared page, so an action requires at most one provider request. If a valid retained page is served during an outage, Home indicates that the articles were previously loaded. There is no infinite scroll, prefetch or polling. TheNewsAPI's free plan still returns at most three articles per request.
+The Home list supports pull-to-refresh. A refresh requests page 1 and replaces the loaded list on success; a failed refresh retains the currently displayed list and shows an error. An explicit Load More failure keeps the existing cards and retries the same next page. The backend may reuse a shared page, so an action requires at most one provider request. Home displays the seven-day window and the last successful page-one retrieval in local time, including the calendar date if it was earlier than today. If a valid retained page is served during an outage, Home keeps that timestamp and displays the reason, distinguishing a daily quota, rate limit or technical error. Saved articles remain available independently of TheNewsAPI. There is no infinite scroll, prefetch or polling. TheNewsAPI's free plan still returns at most three articles per request.
 
 Each card exposes separate Favorite and Read / Unread controls. A successful toggle updates the shared in-memory `userState` for that article; Home and Saved therefore display the same current state without reloading the provider feed. Opening an article only opens the publisher URL and does **not** mark it as read.
 

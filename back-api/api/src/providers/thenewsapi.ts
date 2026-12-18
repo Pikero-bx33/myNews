@@ -4,7 +4,7 @@ import {
   theNewsApiResponseSchema,
 } from "../schemas/thenewsapi.js";
 import type { ContentLanguage } from "../models/userPreferences.js";
-import type { NormalizedArticle } from "../types/article.js";
+import type { FeedUnavailableReason, NormalizedArticle } from "../types/article.js";
 
 export const myNewsTopicToTheNewsApiCategory = {
   business: "business",
@@ -68,6 +68,12 @@ export class TheNewsApiError extends Error {
   ) {
     super("TheNewsAPI request failed");
   }
+}
+
+export function getFeedUnavailableReason(error: TheNewsApiError): FeedUnavailableReason {
+  if (error.status === 402) return "quota_exhausted";
+  if (error.status === 429) return "rate_limited";
+  return "provider_unavailable";
 }
 
 const uniqueValues = (values: string[]) => [...new Set(values)];

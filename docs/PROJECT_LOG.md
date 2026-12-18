@@ -2,6 +2,14 @@
 
 Upcoming sprints 8–11 are tracked in the [project roadmap](../README.md#roadmap). Record implementation decisions and validation results here as each sprint or meaningful block is completed.
 
+## 2026-12-18 — Sprint 9: feed transparency (implementation block)
+
+**Goal:** Explain how the feed is updated and distinguish provider quota exhaustion from temporary failures.
+
+**Changes:** Added introductory copy to the first onboarding step, displayed the seven-day news window and actual page-one retrieval time in Home, and exposed application-level provider failure reasons in error and stale cache responses. Cached articles retain the original date. A quota error without articles links to Saved and keeps an explicit retry action available.
+
+**Verification:** Backend provider/cache regression tests include quota, rate limit and technical error classification and stale response reasons. Local timestamp formatting checks cover today, older dates and invalid values. The user confirmed that Saved is accessible on iPhone against the local API while the provider quota is exhausted. Full device visual validation and live provider validation from Sprint 8 remain pending. The more extensive visual redesign of loading, empty and error states is tracked in Sprint 11.
+
 ## 2026-12-18 — Sprint 8: feed cache and quota protection (implementation block)
 
 **Goal:** Improve feed availability and quota efficiency while retaining TheNewsAPI and the current product scope.

@@ -38,7 +38,7 @@ The normalizer returns `NormalizedArticle[]`. Duplicate normalized provider arti
 
 ## Failure handling and scope
 
-Provider quota exhaustion (402) and rate limiting (429) trigger a 30-minute process-wide cooldown. Other provider failures, including a ten-second request timeout, trigger a one-minute cooldown. A matching cached page can be returned during an outage. Without a usable page, 402/429 become `503 News provider unavailable`, and other provider failures become `502 News provider unavailable`. Server logs contain only status and provider error code, never the token, signed URL, or provider message. Cooldowns and simultaneous-request coalescing are process-local, while the page cache survives restarts in MongoDB.
+Provider quota exhaustion (402) and rate limiting (429) trigger a 30-minute process-wide cooldown. Other provider failures, including a ten-second request timeout, trigger a one-minute cooldown. A matching cached page can be returned during an outage. Without a usable page, 402/429 become `503 News provider unavailable`, and other provider failures become `502 News provider unavailable`. These responses include the application-level `code` (`quota_exhausted`, `rate_limited`, or `provider_unavailable`). A successful stale response carries the same reason in `freshness.unavailableReason`, with `isStale: true` and the original `updatedAt`. The mobile app uses these values to present the appropriate message. Server logs contain only status and provider error code, never the token, signed URL, or provider message. Cooldowns and simultaneous-request coalescing are process-local, while the page cache survives restarts in MongoDB.
 
 `FEED_LIMIT = 3` remains backend-owned. The provider metadata stays internal. The public response is:
 

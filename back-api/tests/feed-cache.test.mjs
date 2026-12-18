@@ -14,7 +14,7 @@ const { ArticleModel } = await import("../api/src/models/article.ts");
 const { FeedCacheModel } = await import("../api/src/models/feedCache.ts");
 const { UserArticleStateModel } = await import("../api/src/models/userArticleState.ts");
 const { addUserStatesToFeed } = await import("../api/src/services/articleUserState.ts");
-const { buildTheNewsApiFeedUrl, TheNewsApiError } = await import("../api/src/providers/thenewsapi.ts");
+const { buildTheNewsApiFeedUrl, getFeedUnavailableReason, TheNewsApiError } = await import("../api/src/providers/thenewsapi.ts");
 const { getFeedCacheKey, getSharedFeedPage, FEED_CACHE_FRESH_MS } = await import("../api/src/services/feedCache.ts");
 
 const preferences = {
@@ -39,6 +39,13 @@ test("provider query and cache keys respect preferences and pagination", () => {
   assert.equal(url.searchParams.get("sort"), "relevance_score");
   assert.equal(url.searchParams.get("search"), '"C\\+\\+" | "élections"');
   assert.equal(url.searchParams.get("page"), "2");
+});
+
+test("provider failures expose distinct app-level reasons", () => {
+  assert.equal(getFeedUnavailableReason(new TheNewsApiError(402, "usage_limit_reached")), "quota_exhausted");
+  assert.equal(getFeedUnavailableReason(new TheNewsApiError(429, "rate_limit_reached")), "rate_limited");
+  assert.equal(getFeedUnavailableReason(new TheNewsApiError(502, "network_error")), "provider_unavailable");
+  assert.equal(getFeedUnavailableReason(new TheNewsApiError(503)), "provider_unavailable");
 });
 
 test("shared page cache, separate user state, stale fallback and quota cooldown", async (t) => {
@@ -123,6 +130,7 @@ test("shared page cache, separate user state, stale fallback and quota cooldown"
   const stale = await getSharedFeedPage(preferences, 1);
   assert.equal(calls, 4);
   assert.equal(stale.freshness.isStale, true);
+  assert.equal(stale.freshness.unavailableReason, "quota_exhausted");
   assert.equal(stale.freshness.updatedAt, oldTimestamp);
   assert.equal(stale.articles.length, 3);
   await getSharedFeedPage(preferences, 1);

@@ -116,11 +116,12 @@ The interface uses a light editorial system with Inter and the myNews brand asse
 
 Cache and quota behavior pass simulated provider/database tests. Keyword queries now search titles and descriptions using literal terms and relevance ordering. Live relevance comparison and device validation remain pending because the provider quota is exhausted.
 
-### Sprint 9 — User-facing feed transparency (planned)
+### Sprint 9 — User-facing feed transparency (implemented, device validation pending)
 
-- [ ] Introduce the feed in onboarding: « Découvre une sélection d’actualités récentes adaptée à tes centres d’intérêt, mise à jour progressivement. »
-- [ ] Show the freshness window and actual last successful update on Home, for example « Actualités des 7 derniers jours · Mis à jour à 14 h 30 ».
-- [ ] Distinguish quota exhaustion from a temporary technical failure. Display « La limite quotidienne d’actualisation des actualités a été atteinte. Revenez plus tard. Vos articles enregistrés restent disponibles. » when the daily quota is exhausted.
+- [x] Introduce the feed in onboarding: « Découvrez une sélection d’actualités récentes adaptée à vos centres d’intérêt, mise à jour progressivement. »
+- [x] Show the freshness window and actual last successful update on Home, for example « Actualités des 7 derniers jours · Mis à jour à 14 h 30 ».
+- [x] Distinguish quota exhaustion from a temporary technical failure. Display « La limite quotidienne d’actualisation des actualités a été atteinte. Revenez plus tard. Vos articles enregistrés restent disponibles. » when the daily quota is exhausted.
+- [ ] Validate onboarding, freshness and the quota state visually on a real device.
 
 ### Sprint 10 — About myNews (planned)
 
@@ -131,6 +132,7 @@ Cache and quota behavior pass simulated provider/database tests. Keyword queries
 - [ ] Define a modern editorial visual direction and validate the mockups before integration.
 - [ ] Refresh the design system and navigation.
 - [ ] Redesign Sign Up, Sign In, Onboarding, Home, Saved and Profile with consistent components and typography.
+- [ ] Redesign loading, empty and error states across screens, including quota exhaustion and the retry action; preserve the branded screen layout and provide clear recovery actions.
 - [ ] Adapt the Web experience to desktop and tablet screens, including navigation, content widths and a responsive article layout.
 - [ ] Validate the interface on iOS, Android and Web across mobile, tablet and desktop screen sizes.
 

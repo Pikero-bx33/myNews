@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { auth } from "../../lib/auth.js";
 import { UserPreferencesModel } from "../../models/userPreferences.js";
-import { FEED_LIMIT, TheNewsApiError } from "../../providers/thenewsapi.js";
+import { FEED_LIMIT, getFeedUnavailableReason, TheNewsApiError } from "../../providers/thenewsapi.js";
 import { getSharedFeedPage } from "../../services/feedCache.js";
 import { addUserStatesToFeed } from "../../services/articleUserState.js";
 
@@ -55,7 +55,7 @@ feedRouter.get("/feed", async (req, res) => {
   } catch (error) {
     if (error instanceof TheNewsApiError) {
       const status = error.status === 402 || error.status === 429 ? 503 : 502;
-      return res.status(status).json({ error: "News provider unavailable" });
+      return res.status(status).json({ error: "News provider unavailable", code: getFeedUnavailableReason(error) });
     }
 
     console.error("Failed to get personalized feed", error);

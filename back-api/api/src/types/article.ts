@@ -16,6 +16,8 @@ export type FeedArticle = NormalizedArticle & {
   id: string;
 };
 
+export type FeedUnavailableReason = "quota_exhausted" | "rate_limited" | "provider_unavailable";
+
 export type ArticleUserState = {
   isFavorite: boolean;
   isRead: boolean;
