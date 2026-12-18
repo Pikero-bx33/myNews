@@ -4,19 +4,22 @@ import { z } from "zod";
 
 import { auth } from "../../lib/auth.js";
 import { UserPreferencesModel } from "../../models/userPreferences.js";
-import { getTheNewsApiFeed, TheNewsApiError } from "../../providers/thenewsapi.js";
-import { persistFeedArticles } from "../../services/articlePersistence.js";
+import { FEED_LIMIT, TheNewsApiError } from "../../providers/thenewsapi.js";
+import { getSharedFeedPage } from "../../services/feedCache.js";
 import { addUserStatesToFeed } from "../../services/articleUserState.js";
 
 const feedRouter = Router();
 
 const feedQuerySchema = z
   .object({
-    page: z.string().regex(/^[1-9]\d*$/).transform(Number).optional(),
+    page: z.string().regex(/^[1-9]\d*$/).transform(Number)
+      .pipe(z.number().int().max(Math.floor(20_000 / FEED_LIMIT))).optional(),
   })
   .strict();
 
 feedRouter.get("/feed", async (req, res) => {
+  // Only the server-side editorial cache is shared; responses contain private user states.
+  res.set("Cache-Control", "private, no-store");
   const parsedQuery = feedQuerySchema.safeParse(req.query);
 
   if (!parsedQuery.success) {
@@ -42,22 +45,12 @@ feedRouter.get("/feed", async (req, res) => {
       return res.status(409).json({ error: "Preferences required" });
     }
 
-    const providerFeed = await getTheNewsApiFeed(preferences, page);
-    const persistedArticles = await persistFeedArticles(providerFeed.articles);
-    const articles = await addUserStatesToFeed(session.user.id, persistedArticles);
-    const resultsSeen =
-      (providerFeed.meta.page - 1) * providerFeed.meta.limit +
-      providerFeed.meta.returned;
-    const hasMore =
-      providerFeed.meta.returned === providerFeed.meta.limit &&
-      resultsSeen < providerFeed.meta.found;
+    const feed = await getSharedFeedPage(preferences, page);
+    const articles = await addUserStatesToFeed(session.user.id, feed.articles);
 
     return res.json({
+      ...feed,
       articles,
-      pagination: {
-        page: providerFeed.meta.page,
-        hasMore,
-      },
     });
   } catch (error) {
     if (error instanceof TheNewsApiError) {

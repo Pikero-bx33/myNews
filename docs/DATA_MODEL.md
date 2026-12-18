@@ -93,6 +93,23 @@ The compound index `provider + externalId` is unique, so repeated feed requests 
 
 ---
 
+## FeedCache
+
+Collection `feedCache` stores shared pages of article references, independent of user identity.
+
+| Field | Type | Notes |
+| ---- | ---- | ---- |
+| `_id` | `string` | SHA-256 hash of canonical provider request parameters, excluding the token and rolling date cutoff. Includes the page. |
+| `articleIds` | `ObjectId[]` | Ordered references to `articles._id`. |
+| `page` | `number` | Requested result page. |
+| `hasMore` | `boolean` | Provider pagination result. |
+| `fetchedAt` | `Date` | Last successful provider retrieval for this page. |
+| `expiresAt` | `Date` | 24 hours after retrieval. TTL index with `expireAfterSeconds: 0`. |
+
+Pages are fresh for ten minutes. Older pages are eligible for fallback within their retention period, with article dates checked against the current seven-day window. Expiry is also checked in application code because TTL deletion is asynchronous. Neither user IDs nor favorite/read states are stored in the cache.
+
+---
+
 ## UserArticleState
 
 Purpose:

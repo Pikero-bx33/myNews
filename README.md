@@ -101,11 +101,41 @@ The interface uses a light editorial system with Inter and the myNews brand asse
 
 - TheNewsAPI quota depends on the selected plan; each provider page currently contains at most three articles.
 - Load More is manual; there is no search, notification, social feature, AI ranking or provider fallback.
-- The feed is restricted to the last seven days and ordered by most recent publication.
+- The feed is restricted to the last seven days and ordered by recent publication, or by relevance for keyword searches. Equivalent feed pages share a ten-minute cache with a limited outage fallback.
 - Production deployment and final native iOS/Android icon assets remain future work.
 
 ## Roadmap
 
-The next production-focused work covers native assets, deployment and release preparation. Product extensions such as search, notifications, ranking and social features remain post-MVP.
+### Sprint 8 — Personalized feed quality and quota management (in progress)
+
+- [ ] Audit and optimize TheNewsAPI search parameters for relevance, especially for French-language topics. Keep the existing provider for this sprint.
+- [x] Add a shared backend feed cache for equivalent preferences, including pagination. Keep favorite and read states specific to each user.
+- [x] Serve the last available feed matching the current preferences when the provider is unavailable.
+- [x] Limit excessively frequent refreshes to protect the shared provider quota.
+- [ ] Validate relevance, cache reuse, quota exhaustion and preference changes.
+
+Cache and quota behavior pass simulated provider/database tests. Keyword queries now search titles and descriptions using literal terms and relevance ordering. Live relevance comparison and device validation remain pending because the provider quota is exhausted.
+
+### Sprint 9 — User-facing feed transparency (planned)
+
+- [ ] Introduce the feed in onboarding: « Découvre une sélection d’actualités récentes adaptée à tes centres d’intérêt, mise à jour progressivement. »
+- [ ] Show the freshness window and actual last successful update on Home, for example « Actualités des 7 derniers jours · Mis à jour à 14 h 30 ».
+- [ ] Distinguish quota exhaustion from a temporary technical failure. Display « La limite quotidienne d’actualisation des actualités a été atteinte. Revenez plus tard. Vos articles enregistrés restent disponibles. » when the daily quota is exhausted.
+
+### Sprint 10 — About myNews (planned)
+
+- [ ] Add an « À propos de myNews » section accessible from Profile, explaining the app, its features and the limitations of this first version, including the shared provider quota.
+
+### Sprint 11 — Visual redesign and responsive Web (planned)
+
+- [ ] Define a modern editorial visual direction and validate the mockups before integration.
+- [ ] Refresh the design system and navigation.
+- [ ] Redesign Sign Up, Sign In, Onboarding, Home, Saved and Profile with consistent components and typography.
+- [ ] Adapt the Web experience to desktop and tablet screens, including navigation, content widths and a responsive article layout.
+- [ ] Validate the interface on iOS, Android and Web across mobile, tablet and desktop screen sizes.
+
+The weekly Notion user export is deferred. Native assets, deployment and release preparation remain tracked in the deployment document. Product extensions such as search, notifications, advanced ranking and social features remain post-MVP.
+
+Completed sprints and their verification results are recorded in [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md).
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the audited deployment architecture and the production-readiness work planned before any public deployment.

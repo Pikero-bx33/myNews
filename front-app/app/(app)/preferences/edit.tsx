@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SelectableChip } from '@/components/onboarding/selectable-chip';
 import { KeywordEditor } from '@/components/preferences/keyword-editor';
+import { useFeedRefresh } from '@/components/preferences/feed-refresh-context';
 import { contentLanguageOptions, topicOptions } from '@/components/preferences/options';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
@@ -27,6 +28,7 @@ import { colors, spacing, typography } from '@/theme/tokens';
 
 export default function EditPreferencesScreen() {
   const insets = useSafeAreaInsets();
+  const { markPreferencesSaved } = useFeedRefresh();
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
   const [contentLanguages, setContentLanguages] = useState<ContentLanguage[]>([]);
   const [topics, setTopics] = useState<string[]>([]);
@@ -111,6 +113,7 @@ export default function EditPreferencesScreen() {
         preferredSources: preferences.preferredSources,
         topics,
       });
+      markPreferencesSaved();
       router.back();
     } catch (error) {
       setErrorMessage(

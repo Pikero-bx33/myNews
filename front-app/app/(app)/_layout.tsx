@@ -1,9 +1,11 @@
 import { Stack } from 'expo-router';
 
+import { FeedRefreshProvider } from '@/components/preferences/feed-refresh-context';
 import { colors, typography } from '@/theme/tokens';
 
 export default function AppLayout() {
   return (
+    <FeedRefreshProvider>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" />
@@ -19,5 +21,6 @@ export default function AppLayout() {
           }}
         />
     </Stack>
+    </FeedRefreshProvider>
   );
 }

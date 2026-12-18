@@ -5,7 +5,8 @@
 - Better Auth email/password authentication and persistent native sessions
 - Preference onboarding: French/English content languages, topics and optional keywords
 - Preference editing with persisted source settings preserved
-- Personalized TheNewsAPI feed, limited to the last seven days and ordered by publication date
+- Personalized TheNewsAPI feed, limited to the last seven days, ordered by publication date or by relevance when keywords are selected
+- Shared backend page cache and matching recent-feed fallback when the provider is unavailable
 - Manual Load More pagination, Favorites and explicit Read / Unread state
 - Saved articles and opening original publisher URLs
 
@@ -20,7 +21,7 @@
 ## Deliberately outside the MVP
 
 - Search, Explore, notifications, comments and social features
-- AI ranking, provider fallback, caching and infinite scroll
+- AI ranking, alternative provider fallback and infinite scroll
 - Source-selection UI, production deployment and store releases
 - Final opaque iOS icon and dedicated Android production adaptive icon assets
 

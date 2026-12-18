@@ -34,7 +34,7 @@ export const FEED_LIMIT = 3;
 export const FEED_FRESHNESS_DAYS = 7;
 
 export const toTheNewsApiLanguageParameter = (languages: ("fr" | "en")[]) =>
-  languages.join(",");
+  [...new Set(languages)].sort().join(",");
 
 export const getTheNewsApiPublishedAfter = (now = new Date()) => {
   const publishedAfter = new Date(now);
@@ -53,7 +53,7 @@ export type TheNewsApiFeed = {
   };
 };
 
-type FeedPreferences = {
+export type FeedPreferences = {
   blockedSources: string[];
   contentLanguages: ContentLanguage[];
   keywords: string[];
@@ -64,12 +64,18 @@ type FeedPreferences = {
 export class TheNewsApiError extends Error {
   constructor(
     public readonly status: number,
+    public readonly code = "unknown",
   ) {
     super("TheNewsAPI request failed");
   }
 }
 
 const uniqueValues = (values: string[]) => [...new Set(values)];
+const sortedValues = (values: string[]) => uniqueValues(values).sort();
+
+// Keywords are literal user terms, not provider search operators.
+const literalSearchTerm = (keyword: string) =>
+  `"${keyword.replace(/[\\"+|*()\-]/g, "\\$&")}"`;
 
 const toTheNewsApiCategories = (topics: string[]) =>
   uniqueValues(
@@ -87,7 +93,7 @@ export const buildTheNewsApiFeedUrl = (
   page: number,
 ): URL => {
   const url = new URL(THE_NEWS_API_ALL_NEWS_URL);
-  const categories = toTheNewsApiCategories(preferences.topics);
+  const categories = sortedValues(toTheNewsApiCategories(preferences.topics));
 
   url.searchParams.set("api_token", env.theNewsApiKey);
   url.searchParams.set("limit", String(FEED_LIMIT));
@@ -107,17 +113,19 @@ export const buildTheNewsApiFeedUrl = (
   }
 
   if (preferences.keywords.length > 0) {
-    url.searchParams.set("search", preferences.keywords.join(" | "));
+    url.searchParams.set("search", sortedValues(preferences.keywords).map(literalSearchTerm).join(" | "));
+    url.searchParams.set("search_fields", "title,description");
+    url.searchParams.set("sort", "relevance_score");
   }
 
   if (preferences.preferredSources.length > 0) {
-    url.searchParams.set("domains", preferences.preferredSources.join(","));
+    url.searchParams.set("domains", sortedValues(preferences.preferredSources).join(","));
   }
 
   if (preferences.blockedSources.length > 0) {
     url.searchParams.set(
       "exclude_domains",
-      preferences.blockedSources.join(","),
+      sortedValues(preferences.blockedSources).join(","),
     );
   }
 
@@ -168,14 +176,21 @@ export const getTheNewsApiFeed = async (
   preferences: FeedPreferences,
   page: number,
 ): Promise<TheNewsApiFeed> => {
-  const response = await fetch(buildTheNewsApiFeedUrl(preferences, page));
+  let response: Response;
+  try {
+    response = await fetch(buildTheNewsApiFeedUrl(preferences, page), {
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    throw new TheNewsApiError(502, "network_error");
+  }
   const body: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
     const providerError = theNewsApiErrorResponseSchema.safeParse(body);
     const errorCode = providerError.success ? providerError.data.error.code : "unknown";
     console.error(`TheNewsAPI request failed: status ${response.status}, code ${errorCode}`);
-    throw new TheNewsApiError(response.status);
+    throw new TheNewsApiError(response.status, errorCode);
   }
 
   const parsedResponse = theNewsApiResponseSchema.safeParse(body);

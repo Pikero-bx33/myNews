@@ -24,6 +24,10 @@ export type FeedResponse = {
     page: number;
     hasMore: boolean;
   };
+  freshness?: {
+    updatedAt: string;
+    isStale: boolean;
+  };
 };
 
 export class FeedRequestError extends Error {

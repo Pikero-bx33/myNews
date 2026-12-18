@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -8,12 +8,13 @@ import {
   Text,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BrandLogo } from '@/components/branding/brand-logo';
 import { ArticleCard } from '@/components/feed/article-card';
+import { useFeedRefresh } from '@/components/preferences/feed-refresh-context';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getWebContentContainerStyle } from '@/components/ui/web-content-container';
 import { updateArticleState, type ArticleUserState } from '@/lib/api/articles';
@@ -37,6 +38,9 @@ const appendUniqueArticles = (currentArticles: FeedArticle[], nextArticles: Feed
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const dispatch = useDispatch<AppDispatch>();
+  const { getPreferencesVersion } = useFeedRefresh();
+  const loadedPreferencesVersion = useRef<number | null>(null);
+  const feedRequestVersion = useRef(0);
   const articleStatesById = useSelector((state: RootState) => state.articleStates.byId);
   const [articles, setArticles] = useState<FeedArticle[]>([]);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -46,6 +50,8 @@ export default function HomeScreen() {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [isStale, setIsStale] = useState(false);
   const [page, setPage] = useState(1);
 
   const handleFeedError = useCallback((error: unknown) => {
@@ -61,23 +67,40 @@ export default function HomeScreen() {
 
   const loadFirstPage = useCallback(
     async (isRefresh = false) => {
+      const requestVersion = ++feedRequestVersion.current;
       if (isRefresh) {
         setIsRefreshing(true);
       } else {
+        setArticles([]);
+        setHasMore(false);
+        setPage(1);
+        setIsStale(false);
+        setIsRefreshing(false);
         setIsInitialLoading(true);
       }
+      setIsLoadingMore(false);
       setErrorMessage(null);
+      setRefreshError(null);
       setLoadMoreError(null);
 
       try {
         const feed = await getFeed(1);
+        if (requestVersion !== feedRequestVersion.current) return;
         setArticles(feed.articles);
         setPage(feed.pagination.page);
         setHasMore(feed.pagination.hasMore);
+        setIsStale(feed.freshness?.isStale ?? false);
         dispatch(hydrateArticleStates(toArticleStatesById(feed.articles)));
       } catch (error) {
-        handleFeedError(error);
+        if (requestVersion === feedRequestVersion.current) {
+          if (isRefresh && !(error instanceof FeedRequestError && error.status === 409)) {
+            setRefreshError(error instanceof Error ? error.message : 'Impossible d’actualiser vos actualités.');
+          } else {
+            handleFeedError(error);
+          }
+        }
       } finally {
+        if (requestVersion !== feedRequestVersion.current) return;
         if (isRefresh) {
           setIsRefreshing(false);
         } else {
@@ -89,22 +112,26 @@ export default function HomeScreen() {
   );
 
   const loadMore = useCallback(async () => {
-    if (!hasMore || isLoadingMore) {
+    if (!hasMore || isLoadingMore || isRefreshing) {
       return;
     }
 
     const nextPage = page + 1;
+    const requestVersion = feedRequestVersion.current;
 
     setIsLoadingMore(true);
     setLoadMoreError(null);
 
     try {
       const feed = await getFeed(nextPage);
+      if (requestVersion !== feedRequestVersion.current) return;
       setArticles((currentArticles) => appendUniqueArticles(currentArticles, feed.articles));
       setPage(feed.pagination.page);
       setHasMore(feed.pagination.hasMore);
+      if (feed.freshness?.isStale) setIsStale(true);
       dispatch(hydrateArticleStates(toArticleStatesById(feed.articles)));
     } catch (error) {
+      if (requestVersion !== feedRequestVersion.current) return;
       if (error instanceof FeedRequestError && error.status === 409) {
         router.replace('/onboarding/languages');
         return;
@@ -114,9 +141,9 @@ export default function HomeScreen() {
         error instanceof Error ? error.message : 'Impossible de charger plus d’actualités. Réessayez.',
       );
     } finally {
-      setIsLoadingMore(false);
+      if (requestVersion === feedRequestVersion.current) setIsLoadingMore(false);
     }
-  }, [dispatch, hasMore, isLoadingMore, page]);
+  }, [dispatch, hasMore, isLoadingMore, isRefreshing, page]);
 
   const updateLocalArticleState = useCallback(
     async (article: FeedArticle, update: { isFavorite?: boolean; isRead?: boolean }) => {
@@ -134,33 +161,15 @@ export default function HomeScreen() {
     [dispatch],
   );
 
-  useEffect(() => {
-    let isMounted = true;
-
-    void getFeed(1)
-      .then((feed) => {
-        if (isMounted) {
-          setArticles(feed.articles);
-          setPage(feed.pagination.page);
-          setHasMore(feed.pagination.hasMore);
-          dispatch(hydrateArticleStates(toArticleStatesById(feed.articles)));
-        }
-      })
-      .catch((error: unknown) => {
-        if (isMounted) {
-          handleFeedError(error);
-        }
-      })
-      .finally(() => {
-        if (isMounted) {
-          setIsInitialLoading(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [dispatch, handleFeedError]);
+  useFocusEffect(
+    useCallback(() => {
+      const preferencesVersion = getPreferencesVersion();
+      if (loadedPreferencesVersion.current !== preferencesVersion) {
+        loadedPreferencesVersion.current = preferencesVersion;
+        void loadFirstPage();
+      }
+    }, [getPreferencesVersion, loadFirstPage]),
+  );
 
   if (isInitialLoading) {
     return (
@@ -209,6 +218,8 @@ export default function HomeScreen() {
           </View>
           <Text style={styles.title}>Vos actualités</Text>
           <Text style={styles.subtitle}>Votre sélection, selon vos centres d’intérêt.</Text>
+          {isStale ? <Text style={styles.subtitle}>Actualités déjà chargées. Le service d’actualisation est temporairement indisponible.</Text> : null}
+          {refreshError ? <Text style={styles.error}>{refreshError}</Text> : null}
           {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
         </View>
       }
@@ -218,13 +229,13 @@ export default function HomeScreen() {
             {loadMoreError ? <Text style={styles.loadMoreError}>{loadMoreError}</Text> : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ busy: isLoadingMore, disabled: isLoadingMore }}
-              disabled={isLoadingMore}
+              accessibilityState={{ busy: isLoadingMore, disabled: isLoadingMore || isRefreshing }}
+              disabled={isLoadingMore || isRefreshing}
               onPress={() => void loadMore()}
               style={({ pressed }) => [
                 styles.loadMoreButton,
-                isLoadingMore && styles.loadMoreButtonDisabled,
-                pressed && !isLoadingMore && styles.loadMoreButtonPressed,
+                (isLoadingMore || isRefreshing) && styles.loadMoreButtonDisabled,
+                pressed && !isLoadingMore && !isRefreshing && styles.loadMoreButtonPressed,
               ]}>
               {isLoadingMore ? (
                 <ActivityIndicator color={colors.primary} />

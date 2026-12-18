@@ -27,7 +27,7 @@ Home
 └── network/provider error → Retry state
 ```
 
-The Home list supports pull-to-refresh. A refresh requests page 1 and replaces the loaded list; an explicit Load More failure keeps the existing cards and retries the same next page. Each action makes exactly one provider-backed feed request; there is no infinite scroll, prefetch or polling. TheNewsAPI's free plan still returns at most three articles per request.
+The Home list supports pull-to-refresh. A refresh requests page 1 and replaces the loaded list on success; a failed refresh retains the currently displayed list and shows an error. An explicit Load More failure keeps the existing cards and retries the same next page. The backend may reuse a shared page, so an action requires at most one provider request. If a valid retained page is served during an outage, Home indicates that the articles were previously loaded. There is no infinite scroll, prefetch or polling. TheNewsAPI's free plan still returns at most three articles per request.
 
 Each card exposes separate Favorite and Read / Unread controls. A successful toggle updates the shared in-memory `userState` for that article; Home and Saved therefore display the same current state without reloading the provider feed. Opening an article only opens the publisher URL and does **not** mark it as read.
 
@@ -75,10 +75,12 @@ Profile
 Save preferences
 → PUT /api/v1/preferences (complete resource)
 → Profile
+→ next visit to Home: reload feed page 1 with the saved preferences
 ```
 
 Edit Preferences keeps its form state local. It hydrates the existing document
 before rendering controls and retains the loaded `preferredSources` and
 `blockedSources` values when saving, even though source settings have no UI
-yet. Saving does not request `/api/v1/feed`; a later normal feed request uses
-the updated persisted preferences.
+yet. Saving marks the existing feed as needing a refresh. The next visit to
+Home clears the old selection and requests page 1 once; changing tabs without another save does not request
+the feed API again. A failed save does not mark the feed for refresh.

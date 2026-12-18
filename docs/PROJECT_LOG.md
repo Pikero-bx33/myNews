@@ -1,5 +1,17 @@
 # Project Log
 
+Upcoming sprints 8–11 are tracked in the [project roadmap](../README.md#roadmap). Record implementation decisions and validation results here as each sprint or meaningful block is completed.
+
+## 2026-12-18 — Sprint 8: feed cache and quota protection (implementation block)
+
+**Goal:** Improve feed availability and quota efficiency while retaining TheNewsAPI and the current product scope.
+
+**Changes:** Added a MongoDB page cache using canonical provider parameters and ordered article references, with a ten-minute fresh period and 24-hour retention. Matching cached pages are available during provider failures subject to the seven-day date window. Shared in-flight requests and process-wide error cooldowns reduce repeated calls. Favorite and read states are still queried separately per user. Home retains its list on refresh failure and clears the previous selection when preferences invalidate the feed. Keyword searches use literal terms, title/description fields and relevance sorting.
+
+**Verification:** Simulated provider/database tests cover equivalent preferences, pagination, concurrent requests, state isolation, refresh after cache expiry, quota cooldown, stale fallback, and retention/date limits. Static checks completed for the implementation block. A live provider request returned `402 usage_limit_reached`.
+
+**Pending:** Compare French politics search strategies and validate keyword relevance with live data after quota reset. Validate the new collection and full flow on the real device. Sprint 8 remains in progress.
+
 ## 2026-11-18 — Sprint 7C: first public Render backend deployment
 
 **Goal:** Deploy and validate the first public HTTPS backend without expanding the mobile or browser product scope.

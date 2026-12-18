@@ -301,8 +301,9 @@ The mobile Edit Preferences screen reads the existing document before showing
 its form, keeps its transient changes in local component state, and sends the
 complete resource back through the same protected `PUT` endpoint. Source
 preferences remain in the payload even while their UI is deferred, so they are
-not silently erased. After a preference update, subsequent feed requests must
-use the new preferences; saving itself does not trigger a feed request.
+not silently erased. A successful save marks the feed for refresh; the next
+visit to Home requests page 1 using the updated preferences. Saving itself does
+not trigger a feed request.
 
 One user should normally have one preferences document.
 
@@ -484,7 +485,7 @@ It should not know whether the external provider is GNews, NewsAPI, TheNewsAPI o
 
 This separation makes it easier to replace the provider later.
 
-The authenticated mobile navigation uses three Expo Router tabs: Home (personalized feed), Saved (persisted favorites), and Profile (account foundation). Home keeps its editorial feed data locally and only refreshes the provider on its existing initial load or explicit pull-to-refresh. Saved reads `GET /api/v1/favorites` on focus, so it uses persisted MongoDB data without triggering TheNewsAPI.
+The authenticated mobile navigation uses three Expo Router tabs: Home (personalized feed), Saved (persisted favorites), and Profile (account foundation). Home keeps its editorial feed data locally and requests the feed API on initial load, explicit pull-to-refresh, or the first return to Home after preferences are saved. Saved reads `GET /api/v1/favorites` on focus, so it uses persisted MongoDB data without triggering TheNewsAPI.
 
 Redux is used only for the shared in-memory `ArticleUserState` map (`articleId → favorite/read/timestamps`) consumed by Home and Saved. Feed articles, favorites lists, loading states, errors, preferences, and authentication remain outside Redux. API responses hydrate the map and successful toggles replace one entry; MongoDB remains the durable source of truth and no Redux persistence is used.
 
@@ -511,7 +512,11 @@ Load UserPreferences
  └── source preferences
  │
  ▼
-Build one TheNewsAPI request
+Check shared MongoDB feed page cache
+ │
+ ├── fresh page → reuse article references
+ ├── cache miss → build one TheNewsAPI request
+ └── provider failure → use matching retained page if available
  │
  ▼
 Validate raw response with Zod
@@ -532,7 +537,7 @@ Return personalized feed
 React Native App
 ```
 
-The route accepts an optional positive-integer `page` query parameter, defaulting to 1, and makes one provider request per call, currently limited to three articles by the free plan. It forwards that page to TheNewsAPI, removes duplicate normalized `provider + externalId` articles before persistence, upserts the remaining metadata, and updates `fetchedAt`. It returns the provider-independent feed contract with the persisted MongoDB ID as `id`, the current user's `userState`, and `{ pagination: { page, hasMore } }`; provider metadata is never exposed. The state lookup is one query for all feed article IDs and never creates missing `UserArticleState` documents. Home requests page 1 initially or on pull-to-refresh, and requests later pages only after the explicit Load More action; it appends by article ID. There is no cache, prefetch, automatic pagination, polling, multi-request batching, filtering, or ranking. If preferences are not persisted, the route returns `409 Preferences required` without calling the provider.
+The route accepts an optional positive-integer `page` query parameter, defaulting to 1, within the provider result limit. A MongoDB cache keyed by canonical provider parameters and page shares editorial results across users. A page is fresh for ten minutes and retained for 24 hours for fallback, subject to the seven-day article freshness window. Concurrent requests for the same page share one pending operation per server process. Provider failures pause new provider requests temporarily. With no usable matching page, an unavailable provider returns an error. On a provider success the route removes duplicate normalized `provider + externalId` articles before persistence, upserts metadata, and updates `fetchedAt`. The response contains the persisted MongoDB ID as `id`, the current user's `userState`, `{ pagination: { page, hasMore } }` and `{ freshness: { updatedAt, isStale } }`. The state lookup is one query for all feed article IDs and never creates missing `UserArticleState` documents. Home requests page 1 initially, on pull-to-refresh, or on the first return after saving preferences, and requests later pages only after the explicit Load More action; it appends by article ID. There is no prefetch, automatic pagination or polling. If preferences are not persisted, the route returns `409 Preferences required` without calling the provider. See [API_PROVIDER.md](API_PROVIDER.md) for request and cache details.
 
 Potential ranking signals:
 
