@@ -2,6 +2,16 @@
 
 Upcoming sprints 8–11 are tracked in the [project roadmap](../README.md#roadmap). Record implementation decisions and validation results here as each sprint or meaningful block is completed.
 
+## 2026-12-18 — Sprint 10: About myNews (implementation block)
+
+**Goal:** Give users a concise explanation of the application and its first-version limitations from Profile.
+
+**Changes:** Added the authenticated `/about` route and Profile entry. The screen explains personalization, article opening and saved/read controls, the recent feed, the three-article page size and shared daily provider quota, and displays the configured app version. It uses existing design tokens and a constrained Web content layout. Profile and About scroll on smaller displays. The informational content requires no provider or business API calls.
+
+**Verification:** Frontend TypeScript, lint and Web static export passed. The export includes `/about`. The user confirmed that the new About section is available on iPhone.
+
+**Pending:** Validate scrolling, return navigation and Web rendering. The About screen will adopt the broader visual redesign in Sprint 11.
+
 ## 2026-12-18 — Sprint 9: feed transparency (implementation block)
 
 **Goal:** Explain how the feed is updated and distinguish provider quota exhaustion from temporary failures.

@@ -123,15 +123,18 @@ Cache and quota behavior pass simulated provider/database tests. Keyword queries
 - [x] Distinguish quota exhaustion from a temporary technical failure. Display « La limite quotidienne d’actualisation des actualités a été atteinte. Revenez plus tard. Vos articles enregistrés restent disponibles. » when the daily quota is exhausted.
 - [ ] Validate onboarding, freshness and the quota state visually on a real device.
 
-### Sprint 10 — About myNews (planned)
+### Sprint 10 — About myNews (implemented, iPhone entry validated)
 
-- [ ] Add an « À propos de myNews » section accessible from Profile, explaining the app, its features and the limitations of this first version, including the shared provider quota.
+- [x] Add an « À propos de myNews » section accessible from Profile, explaining the app, its features and the limitations of this first version, including the shared provider quota.
+- [x] Confirm the About section is accessible in Profile on iPhone.
+- [ ] Validate scrolling, return navigation and the Web rendering.
 
 ### Sprint 11 — Visual redesign and responsive Web (planned)
 
 - [ ] Define a modern editorial visual direction and validate the mockups before integration.
 - [ ] Refresh the design system and navigation.
 - [ ] Redesign Sign Up, Sign In, Onboarding, Home, Saved and Profile with consistent components and typography.
+- [ ] Apply the same visual direction to the About myNews screen.
 - [ ] Redesign loading, empty and error states across screens, including quota exhaustion and the retry action; preserve the branded screen layout and provide clear recovery actions.
 - [ ] Adapt the Web experience to desktop and tablet screens, including navigation, content widths and a responsive article layout.
 - [ ] Validate the interface on iOS, Android and Web across mobile, tablet and desktop screen sizes.

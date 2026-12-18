@@ -58,10 +58,14 @@ Favorite and Read are independent. The feed receives each article's `userState` 
 Authenticated application
 ├── Accueil → personalized feed
 ├── Enregistrés → GET /api/v1/favorites
-└── Profil → account email and logout
+└── Profil → account email, preference editing, About myNews and logout
 ```
 
-The Saved tab loads persisted favorites on screen focus and never calls TheNewsAPI. Removing a favorite removes it locally from Saved after the backend confirms the change; the shared state immediately updates the Home card too. Changing Read keeps the article in Saved and updates the shared state. Profile displays the authenticated email, an Edit Preferences action and logout.
+The Saved tab loads persisted favorites on screen focus and never calls TheNewsAPI. Removing a favorite removes it locally from Saved after the backend confirms the change; the shared state immediately updates the Home card too. Changing Read keeps the article in Saved and updates the shared state. Profile displays the authenticated email, an Edit Preferences action, About myNews and logout.
+
+## About myNews
+
+Profile → À propos de myNews (`/about`) → Profile. The screen is part of the authenticated stack, uses local explanatory content and displays the configured app version when available. It describes personalization, favorite/read controls, original publisher links, the seven-day feed, three-article pages and the shared daily provider quota. It makes no business API or provider calls. Both Profile and About support vertical scrolling.
 
 ## Edit preferences
 

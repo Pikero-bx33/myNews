@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,7 +30,9 @@ export default function ProfileScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingBottom: insets.bottom + spacing.xl, paddingTop: insets.top + spacing.xl }]}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + spacing.xl, paddingTop: insets.top + spacing.xl }]}>
       <WebContentContainer maxWidth={560} style={styles.content}>
         <View style={styles.header}>
           <Pressable
@@ -60,6 +62,18 @@ export default function ProfileScreen() {
             <Ionicons accessible={false} color={colors.iconDefault} name="chevron-forward" size={20} />
           </Pressable>
         </View>
+        <View style={styles.section}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/about')}
+            style={({ pressed }) => [styles.preferenceRow, pressed && styles.preferenceRowPressed]}>
+            <View style={styles.preferenceCopy}>
+              <Text style={styles.preferenceTitle}>À propos de myNews</Text>
+              <Text style={styles.preferenceDescription}>L’application et son fonctionnement</Text>
+            </View>
+            <Ionicons accessible={false} color={colors.iconDefault} name="chevron-forward" size={20} />
+          </Pressable>
+        </View>
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
@@ -72,13 +86,13 @@ export default function ProfileScreen() {
         </View>
         {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
       </WebContentContainer>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   actions: { width: '100%' },
-  container: { backgroundColor: colors.background, flex: 1, paddingHorizontal: spacing.xl },
+  container: { flexGrow: 1, paddingHorizontal: spacing.xl },
   content: { gap: spacing.xl },
   email: { ...typography.body },
   error: { ...typography.bodySecondary, color: colors.error },
@@ -91,6 +105,7 @@ const styles = StyleSheet.create({
   preferenceRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: 56 },
   preferenceRowPressed: { opacity: 0.7 },
   preferenceTitle: { ...typography.body, fontFamily: 'Inter_600SemiBold' },
+  scroll: { backgroundColor: colors.background, flex: 1 },
   section: {
     backgroundColor: colors.surface,
     borderColor: colors.border,

@@ -126,9 +126,9 @@ The authenticated app has three tabs:
 
 - **Accueil**: the personalized feed.
 - **Enregistrés**: persisted favorite articles, ordered by the most recently saved.
-- **Profil**: the signed-in email address and logout.
+- **Profil**: the signed-in email address, preference editing, About myNews and logout.
 
-Saved articles come from MongoDB through the backend and do not trigger a news-provider request. A user can remove a favorite or mark an article Read / Unread directly from this screen. Profile also provides access to preference editing.
+Saved articles come from MongoDB through the backend and do not trigger a news-provider request. A user can remove a favorite or mark an article Read / Unread directly from this screen. From Profile, the user can also open **À propos de myNews** to understand the feed, its features and limitations, including the daily quota shared by all users.
 
 ## Edit preferences
 

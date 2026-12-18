@@ -20,7 +20,18 @@ export default function AppLayout() {
             headerTitleStyle: { ...typography.sectionTitle },
           }}
         />
-    </Stack>
+        <Stack.Screen
+          name="about"
+          options={{
+            headerBackTitle: 'Profil',
+            headerShown: true,
+            headerStyle: { backgroundColor: colors.surface },
+            headerTintColor: colors.primary,
+            headerTitle: 'À propos de myNews',
+            headerTitleStyle: { ...typography.sectionTitle },
+          }}
+        />
+      </Stack>
     </FeedRefreshProvider>
   );
 }
