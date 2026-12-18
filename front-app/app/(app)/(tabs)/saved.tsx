@@ -4,6 +4,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLocale } from '@/components/preferences/locale-context';
+import { getErrorKey } from '@/lib/api/errors';
+import type { ErrorKey } from '@/data/ui';
 import { ArticleCard } from '@/components/feed/article-card';
 import { BrandLogo } from '@/components/branding/brand-logo';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -17,11 +20,12 @@ import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 export default function SavedScreen() {
   const insets = useSafeAreaInsets();
+  const { copy } = useLocale();
   const dispatch = useDispatch<AppDispatch>();
   const articleStatesById = useSelector((state: RootState) => state.articleStates.byId);
   const [articles, setArticles] = useState<FeedArticle[]>([]);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<ErrorKey | null>(null);
+  const [errorMessage, setErrorMessage] = useState<ErrorKey | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadFavorites = useCallback(async () => {
@@ -34,7 +38,7 @@ export default function SavedScreen() {
       dispatch(hydrateArticleStates(toArticleStatesById(nextArticles)));
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : 'Impossible de charger vos articles enregistrés.',
+        getErrorKey(error, 'savedLoad'),
       );
     } finally {
       setIsLoading(false);
@@ -62,7 +66,7 @@ export default function SavedScreen() {
         }
       } catch (error) {
         setActionError(
-          error instanceof Error ? error.message : 'Impossible de mettre à jour cet article.',
+          getErrorKey(error, 'articleUpdate'),
         );
       }
     },
@@ -73,7 +77,7 @@ export default function SavedScreen() {
     return (
       <View style={styles.centeredContainer}>
         <ActivityIndicator color={colors.primary} size="large" />
-        <Text style={styles.loadingText}>Chargement de vos articles enregistrés…</Text>
+        <Text style={styles.loadingText}>{copy.saved.loading}</Text>
       </View>
     );
   }
@@ -81,12 +85,12 @@ export default function SavedScreen() {
   if (errorMessage) {
     return (
       <View style={styles.centeredContainer}>
-        <Text style={styles.error}>{errorMessage}</Text>
+        <Text style={styles.error}>{copy.errors[errorMessage]}</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => void loadFavorites()}
           style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}>
-          <Text style={styles.retryButtonText}>Réessayer</Text>
+          <Text style={styles.retryButtonText}>{copy.common.retry}</Text>
         </Pressable>
       </View>
     );
@@ -104,22 +108,22 @@ export default function SavedScreen() {
       ListEmptyComponent={
         <EmptyState
           iconName="bookmark-outline"
-          message="Enregistrez des articles depuis votre fil pour les retrouver ici."
-          title="Aucun article enregistré"
+          message={copy.saved.emptyMessage}
+          title={copy.saved.emptyTitle}
         />
       }
       ListHeaderComponent={
         <View style={styles.header}>
           <Pressable
-            accessibilityLabel="Accueil"
+            accessibilityLabel={copy.common.home}
             accessibilityRole="button"
             onPress={() => router.replace('/home')}
             style={({ pressed }) => [styles.logoButton, pressed && styles.logoButtonPressed]}>
             <BrandLogo width={144} />
           </Pressable>
-          <Text style={styles.title}>Enregistrés</Text>
-          <Text style={styles.subtitle}>Vos articles favoris, disponibles à tout moment.</Text>
-          {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
+          <Text style={styles.title}>{copy.saved.title}</Text>
+          <Text style={styles.subtitle}>{copy.saved.subtitle}</Text>
+          {actionError ? <Text style={styles.error}>{copy.errors[actionError]}</Text> : null}
         </View>
       }
       renderItem={({ item }) => {

@@ -22,6 +22,8 @@ Register
 
 The user opens the Register screen and submits a name, email address, and password. Better Auth creates the authentication user, email/password account, and session.
 
+Sign In and Register allow the user to switch the interface language between French and English before entering account details. The current device remembers the choice, and the onboarding preferences save it for the account.
+
 Relevant code:
 
 - `front-app/app/(auth)/register.tsx`
@@ -147,4 +149,4 @@ Profile
 
 Saving sends the complete preference resource to the existing protected API.
 The app preserves source preferences that are already stored but not yet
-editable in the UI. It does not refresh the provider feed automatically.
+editable in the UI. A change to the news selection refreshes Home on the next visit. The user can also change the interface language independently, with no feed reload.

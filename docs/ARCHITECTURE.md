@@ -257,6 +257,7 @@ UserPreferences {
   topics
   keywords
   contentLanguages
+  interfaceLanguage
   preferredSources
   blockedSources
   createdAt
@@ -283,6 +284,7 @@ Example:
     "fr",
     "en"
   ],
+  "interfaceLanguage": "fr",
   "preferredSources": [],
   "blockedSources": []
 }
@@ -301,11 +303,17 @@ The mobile Edit Preferences screen reads the existing document before showing
 its form, keeps its transient changes in local component state, and sends the
 complete resource back through the same protected `PUT` endpoint. Source
 preferences remain in the payload even while their UI is deferred, so they are
-not silently erased. A successful save marks the feed for refresh; the next
+not silently erased. A successful save that changes feed preferences marks the feed for refresh; the next
 visit to Home requests page 1 using the updated preferences. Saving itself does
 not trigger a feed request.
 
 One user should normally have one preferences document.
+
+### Interface language
+
+The frontend follows the portfolio's typed content pattern: `front-app/data/ui.ts` exports `uiText[locale]` for `fr` and `en`. The root `LocaleProvider` exposes the active dictionary via React Context. It restores the local selection using Secure Store on native and local storage on Web before displaying the application. This is separate from authentication storage. In an authenticated session, the preferences API restores or saves an optional `interfaceLanguage` account field. The account selection takes precedence when present, and existing accounts without it keep their local selection until they save preferences. Sign In, Sign Up and onboarding use the device selection before preferences exist.
+
+The language of the UI is separate from `contentLanguages`. Changing only the UI language updates text and date formatting without invalidating the feed or changing article content. API errors use stable application keys translated by the frontend.
 
 ---
 

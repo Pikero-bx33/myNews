@@ -129,6 +129,15 @@ Cache and quota behavior pass simulated provider/database tests. Keyword queries
 - [x] Confirm the About section is accessible in Profile on iPhone.
 - [ ] Validate scrolling, return navigation and the Web rendering.
 
+### Sprint 10B — French and English interface (implemented, user validation recorded)
+
+- [x] Use typed frontend `data/ui.ts` dictionaries indexed by `fr` and `en`, following the portfolio's content separation.
+- [x] Add an interface language selector to Sign In, Sign Up, onboarding and Edit Preferences.
+- [x] Persist the pre-authentication selection on the device and the authenticated account's `interfaceLanguage` in MongoDB, independently of article languages.
+- [x] Translate all existing screens, navigation, labels, dates, validation and API error feedback. Changing only the interface language preserves the active feed.
+- [x] User confirmed the bilingual implementation appears to work.
+- [ ] Complete dedicated cross-device account restoration and Web/browser validation.
+
 ### Sprint 11 — Visual redesign and responsive Web (planned)
 
 - [ ] Define a modern editorial visual direction and validate the mockups before integration.

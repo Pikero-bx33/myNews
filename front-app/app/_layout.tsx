@@ -14,6 +14,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
 import { authClient } from '@/lib/auth-client';
+import { LocaleProvider, useLocale } from '@/components/preferences/locale-context';
 import { store } from '@/store/store';
 import { colors } from '@/theme/tokens';
 
@@ -31,6 +32,11 @@ const navigationTheme = {
 };
 
 export default function RootLayout() {
+  return <LocaleProvider><RootNavigator /></LocaleProvider>;
+}
+
+function RootNavigator() {
+  const { isReady } = useLocale();
   const [fontsLoaded, fontsError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -43,7 +49,7 @@ export default function RootLayout() {
     throw fontsError;
   }
 
-  if (!fontsLoaded || isPending) {
+  if (!fontsLoaded || isPending || !isReady) {
     return (
       <SafeAreaProvider>
         <View style={styles.loadingContainer}>

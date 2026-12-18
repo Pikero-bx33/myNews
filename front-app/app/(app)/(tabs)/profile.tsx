@@ -4,6 +4,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLocale } from '@/components/preferences/locale-context';
+import { getAuthErrorKey } from '@/lib/api/errors';
+import type { ErrorKey } from '@/data/ui';
 import { BrandLogo } from '@/components/branding/brand-logo';
 import { WebContentContainer } from '@/components/ui/web-content-container';
 import { authClient } from '@/lib/auth-client';
@@ -11,8 +14,9 @@ import { colors, radius, spacing, typography } from '@/theme/tokens';
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
+  const { copy } = useLocale();
   const { data: session } = authClient.useSession();
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<ErrorKey | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const userName = session?.user.name?.trim();
 
@@ -20,13 +24,14 @@ export default function ProfileScreen() {
     setErrorMessage(null);
     setIsSigningOut(true);
 
-    const { error } = await authClient.signOut();
-
-    if (error) {
-      setErrorMessage(error.message ?? 'Impossible de vous déconnecter.');
+    try {
+      const { error } = await authClient.signOut();
+      if (error) setErrorMessage(getAuthErrorKey(error.code, 'signOut'));
+    } catch {
+      setErrorMessage('signOut');
+    } finally {
+      setIsSigningOut(false);
     }
-
-    setIsSigningOut(false);
   };
 
   return (
@@ -36,28 +41,28 @@ export default function ProfileScreen() {
       <WebContentContainer maxWidth={560} style={styles.content}>
         <View style={styles.header}>
           <Pressable
-            accessibilityLabel="Accueil"
+            accessibilityLabel={copy.common.home}
             accessibilityRole="button"
             onPress={() => router.replace('/home')}
             style={({ pressed }) => [styles.logoButton, pressed && styles.logoButtonPressed]}>
             <BrandLogo width={144} />
           </Pressable>
-          <Text style={styles.title}>{userName ? `Profil de ${userName}` : 'Profil'}</Text>
+          <Text style={styles.title}>{userName ? copy.profile.title(userName) : copy.common.profile}</Text>
         </View>
         <View style={styles.section}>
-          <Text style={styles.label}>Compte</Text>
-          <Text style={styles.email}>{session?.user.email ?? 'Email indisponible'}</Text>
+          <Text style={styles.label}>{copy.profile.account}</Text>
+          <Text style={styles.email}>{session?.user.email ?? copy.profile.unavailableEmail}</Text>
         </View>
         <View style={styles.section}>
-          <Text style={styles.label}>Préférences</Text>
+          <Text style={styles.label}>{copy.common.preferences}</Text>
           <Pressable
-            accessibilityHint="Ouvre la modification de vos préférences"
+            accessibilityHint={copy.profile.editHint}
             accessibilityRole="button"
             onPress={() => router.push('/preferences/edit')}
             style={({ pressed }) => [styles.preferenceRow, pressed && styles.preferenceRowPressed]}>
             <View style={styles.preferenceCopy}>
-              <Text style={styles.preferenceTitle}>Modifier mes préférences</Text>
-              <Text style={styles.preferenceDescription}>Langues, thèmes et mots-clés</Text>
+              <Text style={styles.preferenceTitle}>{copy.profile.editPreferences}</Text>
+              <Text style={styles.preferenceDescription}>{copy.profile.preferencesDescription}</Text>
             </View>
             <Ionicons accessible={false} color={colors.iconDefault} name="chevron-forward" size={20} />
           </Pressable>
@@ -68,8 +73,8 @@ export default function ProfileScreen() {
             onPress={() => router.push('/about')}
             style={({ pressed }) => [styles.preferenceRow, pressed && styles.preferenceRowPressed]}>
             <View style={styles.preferenceCopy}>
-              <Text style={styles.preferenceTitle}>À propos de myNews</Text>
-              <Text style={styles.preferenceDescription}>L’application et son fonctionnement</Text>
+              <Text style={styles.preferenceTitle}>{copy.common.about}</Text>
+              <Text style={styles.preferenceDescription}>{copy.profile.aboutDescription}</Text>
             </View>
             <Ionicons accessible={false} color={colors.iconDefault} name="chevron-forward" size={20} />
           </Pressable>
@@ -81,10 +86,10 @@ export default function ProfileScreen() {
             disabled={isSigningOut}
             onPress={() => void signOut()}
             style={({ pressed }) => [styles.signOutButton, isSigningOut && styles.signOutButtonDisabled, pressed && !isSigningOut && styles.signOutButtonPressed]}>
-            <Text style={styles.signOutButtonText}>{isSigningOut ? 'Déconnexion…' : 'Se déconnecter'}</Text>
+            <Text style={styles.signOutButtonText}>{isSigningOut ? copy.profile.signingOut : copy.profile.signOut}</Text>
           </Pressable>
         </View>
-        {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+        {errorMessage ? <Text style={styles.error}>{copy.errors[errorMessage]}</Text> : null}
       </WebContentContainer>
     </ScrollView>
   );

@@ -24,6 +24,7 @@ Implemented fields:
 | `topics` | `string[]` | Empty by default. |
 | `keywords` | `string[]` | Empty by default. |
 | `contentLanguages` | `("fr" \| "en")[]` | Empty by default; only `fr` and `en` are accepted. |
+| `interfaceLanguage` | `"fr" \| "en"` (optional) | User's selected UI language; independent of content filtering. Existing accounts without this field use the device's current interface selection. |
 | `preferredSources` | `string[]` | Empty by default; already preserved and mapped to provider domains, but has no user-facing UI yet. |
 | `blockedSources` | `string[]` | Empty by default; already preserved and mapped to provider exclusions, but has no user-facing UI yet. |
 | `createdAt` | `Date` | Managed by Mongoose timestamps. |
@@ -38,6 +39,8 @@ The API never accepts a client-provided `userId`: it obtains the ID from the val
 ### Preferences API behaviour
 
 `GET /api/v1/preferences` returns `{ "preferences": null }` when the authenticated user has no persisted document. When a document exists, it returns `{ "preferences": { ... } }`. This allows the mobile app to distinguish first login from an onboarding already completed without creating data during a GET.
+
+`PUT` accepts the optional `interfaceLanguage` field. Older clients that omit the field preserve a previously stored selection. UI language is not used in provider requests or shared feed cache keys. Translations are shipped with the frontend; MongoDB stores only the language code and the existing user preferences.
 
 ---
 

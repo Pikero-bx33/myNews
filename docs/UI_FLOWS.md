@@ -1,5 +1,9 @@
 # UI Flows
 
+## Interface language
+
+Sign In and Sign Up expose a French/English selector before authentication. The first onboarding step also exposes it, independently of the article languages. The device retains its current selection; when account preferences exist, the stored `interfaceLanguage` is restored. Edit Preferences displays both interface and content language controls. Saving a different interface language updates all existing screens and navigation without reloading the news provider. Dates and interface feedback follow the selected UI language, while article titles and descriptions retain their original language.
+
 ## Onboarding preferences
 
 ```text
@@ -80,12 +84,12 @@ Profile
 Save preferences
 → PUT /api/v1/preferences (complete resource)
 → Profile
-→ next visit to Home: reload feed page 1 with the saved preferences
+→ next visit to Home: reload page 1 only when feed preferences changed
 ```
 
 Edit Preferences keeps its form state local. It hydrates the existing document
 before rendering controls and retains the loaded `preferredSources` and
 `blockedSources` values when saving, even though source settings have no UI
-yet. Saving marks the existing feed as needing a refresh. The next visit to
+yet. Saving changes to feed preferences marks the existing feed as needing a refresh. The next visit to
 Home clears the old selection and requests page 1 once; changing tabs without another save does not request
-the feed API again. A failed save does not mark the feed for refresh.
+the feed API again. Saving only the interface language preserves the feed. A failed save does not mark the feed for refresh.

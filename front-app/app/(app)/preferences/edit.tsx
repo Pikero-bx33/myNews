@@ -11,6 +11,10 @@ import {
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLocale } from '@/components/preferences/locale-context';
+import { LanguageSwitch } from '@/components/preferences/language-switch';
+import { isLocale, type Locale, type ErrorKey } from '@/data/ui';
+import { getErrorKey } from '@/lib/api/errors';
 import { SelectableChip } from '@/components/onboarding/selectable-chip';
 import { KeywordEditor } from '@/components/preferences/keyword-editor';
 import { useFeedRefresh } from '@/components/preferences/feed-refresh-context';
@@ -19,6 +23,7 @@ import { PrimaryButton } from '@/components/ui/primary-button';
 import { TextButton } from '@/components/ui/text-button';
 import { WebContentContainer } from '@/components/ui/web-content-container';
 import {
+  feedPreferencesChanged,
   getPreferences,
   savePreferences,
   type ContentLanguage,
@@ -28,12 +33,14 @@ import { colors, spacing, typography } from '@/theme/tokens';
 
 export default function EditPreferencesScreen() {
   const insets = useSafeAreaInsets();
+  const { locale, copy, setLocale } = useLocale();
+  const [interfaceLanguage, setInterfaceLanguage] = useState<Locale>(locale);
   const { markPreferencesSaved } = useFeedRefresh();
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
   const [contentLanguages, setContentLanguages] = useState<ContentLanguage[]>([]);
   const [topics, setTopics] = useState<string[]>([]);
   const [keywords, setKeywords] = useState<string[]>([]);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<ErrorKey | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
@@ -53,18 +60,19 @@ export default function EditPreferencesScreen() {
         }
 
         if (!nextPreferences) {
-          setErrorMessage('Vos préférences sont introuvables. Veuillez relancer votre configuration.');
+          setErrorMessage('preferencesMissing');
           return;
         }
 
         setPreferences(nextPreferences);
+        if (isLocale(nextPreferences.interfaceLanguage)) setInterfaceLanguage(nextPreferences.interfaceLanguage);
         setContentLanguages(nextPreferences.contentLanguages);
         setTopics(nextPreferences.topics);
         setKeywords(nextPreferences.keywords);
       } catch (error) {
         if (isMounted) {
           setErrorMessage(
-            error instanceof Error ? error.message : 'Impossible de charger vos préférences. Réessayez.',
+            getErrorKey(error, 'preferencesLoad'),
           );
         }
       } finally {
@@ -106,18 +114,20 @@ export default function EditPreferencesScreen() {
     setIsSaving(true);
 
     try {
-      await savePreferences({
+      const saved = await savePreferences({
         blockedSources: preferences.blockedSources,
         contentLanguages,
+        interfaceLanguage,
         keywords,
         preferredSources: preferences.preferredSources,
         topics,
       });
-      markPreferencesSaved();
+      setLocale(interfaceLanguage);
+      if (feedPreferencesChanged(preferences, saved)) markPreferencesSaved();
       router.back();
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : 'Impossible d’enregistrer vos préférences. Réessayez.',
+        getErrorKey(error, 'preferencesSave'),
       );
     } finally {
       setIsSaving(false);
@@ -128,7 +138,7 @@ export default function EditPreferencesScreen() {
     return (
       <View style={styles.centeredContainer}>
         <ActivityIndicator color={colors.primary} size="large" />
-        <Text style={styles.statusText}>Chargement de vos préférences…</Text>
+        <Text style={styles.statusText}>{copy.preferences.loading}</Text>
       </View>
     );
   }
@@ -136,8 +146,8 @@ export default function EditPreferencesScreen() {
   if (errorMessage && !preferences) {
     return (
       <View style={styles.centeredContainer}>
-        <Text style={styles.error}>{errorMessage}</Text>
-        <PrimaryButton label="Réessayer" onPress={() => setRetryCount((count) => count + 1)} />
+        <Text style={styles.error}>{copy.errors[errorMessage]}</Text>
+        <PrimaryButton label={copy.common.retry} onPress={() => setRetryCount((count) => count + 1)} />
       </View>
     );
   }
@@ -149,17 +159,23 @@ export default function EditPreferencesScreen() {
         keyboardShouldPersistTaps="handled">
         <WebContentContainer maxWidth={480} style={styles.content}>
           <View style={styles.heading}>
-            <Text style={styles.title}>Vos préférences</Text>
-            <Text style={styles.description}>Affinez les actualités que vous souhaitez recevoir.</Text>
+            <Text style={styles.title}>{copy.preferences.title}</Text>
+            <Text style={styles.description}>{copy.preferences.description}</Text>
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Langues de contenu</Text>
+            <Text style={styles.sectionTitle}>{copy.common.interfaceLanguage}</Text>
+            <Text style={styles.description}>{copy.preferences.interfaceHint}</Text>
+            <LanguageSwitch locale={interfaceLanguage} onChange={setInterfaceLanguage} />
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{copy.preferences.languages}</Text>
             <View style={styles.choices}>
               {contentLanguageOptions.map((language) => (
                 <SelectableChip
                   key={language.value}
-                  label={language.label}
+                  label={copy.contentLanguages[language.value]}
                   onPress={() => toggleLanguage(language.value)}
                   selected={contentLanguages.includes(language.value)}
                 />
@@ -168,12 +184,12 @@ export default function EditPreferencesScreen() {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Centres d’intérêt</Text>
+            <Text style={styles.sectionTitle}>{copy.preferences.topics}</Text>
             <View style={styles.choices}>
               {topicOptions.map((topic) => (
                 <SelectableChip
                   key={topic.slug}
-                  label={topic.label}
+                  label={copy.topics[topic.slug]}
                   onPress={() => toggleTopic(topic.slug)}
                   selected={topics.includes(topic.slug)}
                 />
@@ -182,19 +198,19 @@ export default function EditPreferencesScreen() {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Mots-clés</Text>
-            <Text style={styles.description}>Facultatif : ajoutez des sujets plus précis.</Text>
+            <Text style={styles.sectionTitle}>{copy.preferences.keywords}</Text>
+            <Text style={styles.description}>{copy.preferences.optionalKeywords}</Text>
             <KeywordEditor keywords={keywords} onChangeKeywords={setKeywords} />
           </View>
 
-          {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+          {errorMessage ? <Text style={styles.error}>{copy.errors[errorMessage]}</Text> : null}
           <PrimaryButton
             disabled={contentLanguages.length === 0 || topics.length === 0}
-            label="Enregistrer les préférences"
+            label={copy.common.savePreferences}
             loading={isSaving}
             onPress={() => void saveEditedPreferences()}
           />
-          <TextButton disabled={isSaving} label="Annuler" onPress={() => router.back()} />
+          <TextButton disabled={isSaving} label={copy.common.cancel} onPress={() => router.back()} />
         </WebContentContainer>
       </ScrollView>
     </KeyboardAvoidingView>

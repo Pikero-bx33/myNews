@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { Platform } from 'react-native';
 
+import { useLocale } from '@/components/preferences/locale-context';
 import { colors, spacing } from '@/theme/tokens';
 
 const tabIcons = {
@@ -13,6 +14,7 @@ const tabIcons = {
 const isWeb = Platform.OS === 'web';
 
 export default function TabsLayout() {
+  const { copy } = useLocale();
   return (
     <Tabs
       screenOptions={({ route }) => ({
@@ -55,9 +57,9 @@ export default function TabsLayout() {
           );
         },
       })}>
-      <Tabs.Screen name="home" options={{ title: 'Accueil' }} />
-      <Tabs.Screen name="saved" options={{ title: 'Enregistrés' }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
+      <Tabs.Screen name="home" options={{ title: copy.common.home }} />
+      <Tabs.Screen name="saved" options={{ title: copy.common.saved }} />
+      <Tabs.Screen name="profile" options={{ title: copy.common.profile }} />
     </Tabs>
   );
 }

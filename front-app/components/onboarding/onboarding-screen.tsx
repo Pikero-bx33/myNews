@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLocale } from '@/components/preferences/locale-context';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 import { WebContentContainer } from '@/components/ui/web-content-container';
 
@@ -14,6 +15,7 @@ type OnboardingScreenProps = {
 
 export function OnboardingScreen({ children, description, step, title }: OnboardingScreenProps) {
   const insets = useSafeAreaInsets();
+  const { copy } = useLocale();
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboardView}>
@@ -28,7 +30,7 @@ export function OnboardingScreen({ children, description, step, title }: Onboard
         keyboardShouldPersistTaps="handled">
         <WebContentContainer maxWidth={480} style={styles.content}>
           <View style={styles.progressContainer}>
-            <Text style={styles.progress}>Étape {step} / 3</Text>
+            <Text style={styles.progress}>{copy.onboarding.step(step)}</Text>
             <View style={styles.progressTrack}>
               <View style={[styles.progressValue, { width: `${(step / 3) * 100}%` }]} />
             </View>

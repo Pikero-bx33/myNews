@@ -7,6 +7,7 @@ export interface UserPreferences {
   topics: string[];
   keywords: string[];
   contentLanguages: ContentLanguage[];
+  interfaceLanguage?: ContentLanguage;
   preferredSources: string[];
   blockedSources: string[];
   createdAt: Date;
@@ -23,6 +24,7 @@ const userPreferencesSchema = new Schema<UserPreferences>(
       enum: ["fr", "en"],
       default: [],
     },
+    interfaceLanguage: { type: String, enum: ["fr", "en"] },
     preferredSources: { type: [String], default: [] },
     blockedSources: { type: [String], default: [] },
   },

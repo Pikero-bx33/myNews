@@ -1,11 +1,14 @@
 import { getAuthenticatedRequestOptions } from '@/lib/api/authenticated-request';
 import { apiBaseUrl } from '@/lib/auth-client';
+import type { Locale, ErrorKey } from '@/data/ui';
+import { ApiError } from './errors';
 
 export type ContentLanguage = 'fr' | 'en';
 
 export type UserPreferences = {
   blockedSources: string[];
   contentLanguages: ContentLanguage[];
+  interfaceLanguage?: Locale;
   createdAt: string;
   keywords: string[];
   preferredSources: string[];
@@ -16,23 +19,25 @@ export type UserPreferences = {
 
 export type UserPreferencesPayload = Pick<
   UserPreferences,
-  'blockedSources' | 'contentLanguages' | 'keywords' | 'preferredSources' | 'topics'
+  'blockedSources' | 'contentLanguages' | 'interfaceLanguage' | 'keywords' | 'preferredSources' | 'topics'
 >;
+
+export { feedPreferencesChanged } from '@/lib/feed-preferences';
 
 type PreferencesResponse = {
   preferences: UserPreferences | null;
 };
 
-const getErrorMessage = (status: number) => {
+const getErrorKey = (status: number): ErrorKey => {
   if (status === 401) {
-    return 'Votre session a expiré. Veuillez vous reconnecter.';
+    return 'sessionExpired';
   }
 
   if (status === 400) {
-    return 'Certaines préférences sont invalides. Vérifiez vos choix.';
+    return 'invalidPreferences';
   }
 
-  return 'Le service est indisponible. Réessayez dans quelques instants.';
+  return 'serviceUnavailable';
 };
 
 export async function getPreferences(): Promise<UserPreferences | null> {
@@ -42,7 +47,7 @@ export async function getPreferences(): Promise<UserPreferences | null> {
   );
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(response.status));
+    throw new ApiError(getErrorKey(response.status));
   }
 
   const body: PreferencesResponse = await response.json();
@@ -62,7 +67,7 @@ export async function savePreferences(payload: UserPreferencesPayload): Promise<
   });
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(response.status));
+    throw new ApiError(getErrorKey(response.status));
   }
 
   return response.json();

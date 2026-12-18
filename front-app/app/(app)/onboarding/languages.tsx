@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
+import { useLocale } from '@/components/preferences/locale-context';
+import { LanguageSwitch } from '@/components/preferences/language-switch';
 import { OnboardingScreen } from '@/components/onboarding/onboarding-screen';
 import { SelectableChip } from '@/components/onboarding/selectable-chip';
 import { contentLanguageOptions } from '@/components/preferences/options';
@@ -11,6 +13,7 @@ import { colors, radius, spacing, typography } from '@/theme/tokens';
 import { useOnboarding } from './_layout';
 
 export default function LanguagesScreen() {
+  const { locale, copy, setLocale } = useLocale();
   const { contentLanguages, setContentLanguages } = useOnboarding();
 
   const toggleLanguage = (language: ContentLanguage) => {
@@ -23,17 +26,21 @@ export default function LanguagesScreen() {
 
   return (
     <OnboardingScreen
-      description="Choisissez les langues des actualités que vous souhaitez recevoir."
+      description={copy.onboarding.languageDescription}
       step={1}
-      title="Vos langues de contenu">
+      title={copy.onboarding.languageTitle}>
       <View style={styles.intro}>
-        <Text style={styles.introText}>Découvrez une sélection d’actualités récentes adaptée à vos centres d’intérêt, mise à jour progressivement.</Text>
+        <Text style={styles.introText}>{copy.onboarding.intro}</Text>
+      </View>
+      <View>
+        <Text style={styles.introText}>{copy.common.interfaceLanguage}</Text>
+        <LanguageSwitch locale={locale} onChange={setLocale} />
       </View>
       <View style={styles.choices}>
         {contentLanguageOptions.map((language) => (
           <SelectableChip
             key={language.value}
-            label={language.label}
+            label={copy.contentLanguages[language.value]}
             onPress={() => toggleLanguage(language.value)}
             selected={contentLanguages.includes(language.value)}
           />
@@ -42,7 +49,7 @@ export default function LanguagesScreen() {
       <PrimaryButton
         disabled={contentLanguages.length === 0}
         onPress={() => router.push('/onboarding/topics')}
-        label="Continuer"
+        label={copy.common.continue}
       />
     </OnboardingScreen>
   );

@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 
+import { useLocale } from '@/components/preferences/locale-context';
 import { OnboardingScreen } from '@/components/onboarding/onboarding-screen';
 import { SelectableChip } from '@/components/onboarding/selectable-chip';
 import { topicOptions } from '@/components/preferences/options';
@@ -11,6 +12,7 @@ import { spacing } from '@/theme/tokens';
 import { useOnboarding } from './_layout';
 
 export default function TopicsScreen() {
+  const { copy } = useLocale();
   const { setTopics, topics: selectedTopics } = useOnboarding();
 
   const toggleTopic = (topic: string) => {
@@ -23,25 +25,25 @@ export default function TopicsScreen() {
 
   return (
     <OnboardingScreen
-      description="Sélectionnez au moins un thème pour personnaliser votre futur fil d’actualité."
+      description={copy.onboarding.topicsDescription}
       step={2}
-      title="Vos centres d’intérêt">
+      title={copy.onboarding.topicsTitle}>
       <View style={styles.choices}>
         {topicOptions.map((topic) => (
           <SelectableChip
             key={topic.slug}
-            label={topic.label}
+            label={copy.topics[topic.slug]}
             onPress={() => toggleTopic(topic.slug)}
             selected={selectedTopics.includes(topic.slug)}
           />
         ))}
       </View>
       <View style={styles.actions}>
-        <TextButton label="Retour" onPress={() => router.replace('/onboarding/languages')} />
+        <TextButton label={copy.common.back} onPress={() => router.replace('/onboarding/languages')} />
         <PrimaryButton
           disabled={selectedTopics.length === 0}
           onPress={() => router.push('/onboarding/keywords')}
-          label="Continuer"
+          label={copy.common.continue}
         />
       </View>
     </OnboardingScreen>

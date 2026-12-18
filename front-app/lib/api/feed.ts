@@ -1,6 +1,8 @@
 import { getAuthenticatedRequestOptions } from '@/lib/api/authenticated-request';
 import { apiBaseUrl } from '@/lib/auth-client';
 import type { ArticleUserState } from '@/lib/api/articles';
+import type { ErrorKey } from '@/data/ui';
+import { ApiError } from './errors';
 
 export type FeedArticle = {
   id: string;
@@ -35,37 +37,25 @@ export type FeedFreshness = {
   unavailableReason?: FeedUnavailableReason;
 };
 
-export class FeedRequestError extends Error {
-  constructor(message: string, public readonly status: number, public readonly reason?: FeedUnavailableReason) {
-    super(message);
+export class FeedRequestError extends ApiError {
+  constructor(key: ErrorKey, public readonly status: number, public readonly reason?: FeedUnavailableReason) {
+    super(key);
     this.name = 'FeedRequestError';
   }
 }
 
-export function getFeedUnavailableMessage(reason: FeedUnavailableReason) {
-  if (reason === 'quota_exhausted') {
-    return 'La limite quotidienne d’actualisation des actualités a été atteinte. Revenez plus tard. Vos articles enregistrés restent disponibles.';
-  }
-
-  if (reason === 'rate_limited') {
-    return 'Le service reçoit trop de demandes. Réessayez plus tard.';
-  }
-
-  return 'Impossible de charger vos actualités pour le moment. Réessayez plus tard.';
-}
-
-const getErrorMessage = (status: number, reason?: FeedUnavailableReason) => {
+const getErrorKey = (status: number, reason?: FeedUnavailableReason): ErrorKey => {
   if (status === 401) {
-    return 'Votre session a expiré. Veuillez vous reconnecter.';
+    return 'sessionExpired';
   }
 
-  if (reason) return getFeedUnavailableMessage(reason);
+  if (reason) return reason;
 
   if (status === 503 || status === 502) {
-    return getFeedUnavailableMessage('provider_unavailable');
+    return 'provider_unavailable';
   }
 
-  return 'Impossible de charger vos actualités. Réessayez.';
+  return 'feedLoad';
 };
 
 export async function getFeed(page = 1): Promise<FeedResponse> {
@@ -82,7 +72,7 @@ export async function getFeed(page = 1): Promise<FeedResponse> {
         reason = body.code;
       }
     }
-    throw new FeedRequestError(getErrorMessage(response.status, reason), response.status, reason);
+    throw new FeedRequestError(getErrorKey(response.status, reason), response.status, reason);
   }
 
   return response.json() as Promise<FeedResponse>;

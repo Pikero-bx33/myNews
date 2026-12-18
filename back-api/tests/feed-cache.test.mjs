@@ -32,6 +32,7 @@ test("provider query and cache keys respect preferences and pagination", () => {
   assert.notEqual(key, getFeedCacheKey({ ...preferences, keywords: ["IA"] }, 1));
   assert.notEqual(key, getFeedCacheKey({ ...preferences, preferredSources: ["example.com"] }, 1));
   assert.notEqual(key, getFeedCacheKey({ ...preferences, blockedSources: ["example.com"] }, 1));
+  assert.equal(getFeedCacheKey({ ...preferences, interfaceLanguage: "fr" }, 1), getFeedCacheKey({ ...preferences, interfaceLanguage: "en" }, 1));
   const url = buildTheNewsApiFeedUrl({ ...preferences, keywords: ["C++", "élections"] }, 2);
   assert.equal(url.searchParams.get("categories"), "sports,tech");
   assert.equal(url.searchParams.get("language"), "en,fr");

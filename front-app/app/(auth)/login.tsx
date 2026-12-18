@@ -4,6 +4,11 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLocale } from '@/components/preferences/locale-context';
+import { LanguageSwitch } from '@/components/preferences/language-switch';
+import { getAuthErrorKey } from '@/lib/api/errors';
+import type { ErrorKey } from '@/data/ui';
+
 import { BrandLogo } from '@/components/branding/brand-logo';
 import { FormField } from '@/components/ui/form-field';
 import { PrimaryButton } from '@/components/ui/primary-button';
@@ -14,9 +19,10 @@ import { colors, spacing, typography } from '@/theme/tokens';
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
+  const { locale, copy, setLocale } = useLocale();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<ErrorKey | null>(null);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -24,13 +30,14 @@ export default function LoginScreen() {
     setErrorMessage(null);
     setIsSubmitting(true);
 
-    const { error } = await authClient.signIn.email({ email, password });
-
-    if (error) {
-      setErrorMessage(error.message ?? 'Impossible de se connecter.');
+    try {
+      const { error } = await authClient.signIn.email({ email, password });
+      if (error) setErrorMessage(getAuthErrorKey(error.code, 'signIn'));
+    } catch {
+      setErrorMessage('signIn');
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSubmitting(false);
   };
 
   return (
@@ -41,11 +48,12 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled">
         <WebContentContainer maxWidth={480}>
           <View style={styles.branding}>
+            <LanguageSwitch locale={locale} onChange={setLocale} />
             <View style={styles.logoContainer}>
               <BrandLogo width={144} />
             </View>
             <Text adjustsFontSizeToFit minimumFontScale={0.8} numberOfLines={1} style={styles.title}>
-              Vos actualités, selon vos intérêts.
+              {copy.auth.tagline}
             </Text>
           </View>
           <View style={styles.form}>
@@ -54,20 +62,20 @@ export default function LoginScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"
-                label="Adresse e-mail"
+                label={copy.auth.email}
                 onChangeText={setEmail}
-                placeholder="vous@exemple.com"
+                placeholder={copy.auth.emailPlaceholder}
                 value={email}
               />
               <FormField
                 autoCapitalize="none"
                 autoCorrect={false}
-                label="Mot de passe"
+                label={copy.auth.password}
                 onChangeText={setPassword}
-                placeholder="Votre mot de passe"
+                placeholder={copy.auth.passwordPlaceholder}
                 rightAccessory={
                   <Pressable
-                    accessibilityLabel={isPasswordVisible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                    accessibilityLabel={isPasswordVisible ? copy.auth.hidePassword : copy.auth.showPassword}
                     accessibilityRole="button"
                     hitSlop={spacing.sm}
                     onPress={() => setIsPasswordVisible((isVisible) => !isVisible)}>
@@ -82,15 +90,15 @@ export default function LoginScreen() {
                 secureTextEntry={!isPasswordVisible}
                 value={password}
               />
-              {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+              {errorMessage ? <Text style={styles.error}>{copy.errors[errorMessage]}</Text> : null}
             </View>
             <View style={styles.primaryAction}>
-              <PrimaryButton label="Se connecter" loading={isSubmitting} onPress={() => void handleSignIn()} />
+              <PrimaryButton label={copy.auth.signIn} loading={isSubmitting} onPress={() => void handleSignIn()} />
             </View>
           </View>
           <View style={styles.footer}>
-            <Text style={styles.footerText}>Vous n’avez pas encore de compte ?</Text>
-            <TextButton label="Créer un compte" onPress={() => router.push('/register')} />
+            <Text style={styles.footerText}>{copy.auth.noAccount}</Text>
+            <TextButton label={copy.auth.signUp} onPress={() => router.push('/register')} />
           </View>
         </WebContentContainer>
       </ScrollView>

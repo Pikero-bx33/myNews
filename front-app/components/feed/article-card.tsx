@@ -3,6 +3,8 @@ import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { GestureResponderEvent, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useLocale } from '@/components/preferences/locale-context';
+import { uiText, type Locale, type Topic } from '@/data/ui';
 import type { FeedArticle } from '@/lib/api/feed';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
 
@@ -12,14 +14,14 @@ type ArticleCardProps = {
   onToggleRead: (article: FeedArticle) => Promise<void>;
 };
 
-const formatPublishedAt = (publishedAt: string) => {
+const formatPublishedAt = (publishedAt: string, locale: Locale) => {
   const date = new Date(publishedAt);
 
   if (Number.isNaN(date.getTime())) {
-    return 'Date indisponible';
+    return uiText[locale].article.unknownDate;
   }
 
-  return new Intl.DateTimeFormat('fr-FR', {
+  return new Intl.DateTimeFormat(locale === 'fr' ? 'fr-FR' : 'en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -27,6 +29,7 @@ const formatPublishedAt = (publishedAt: string) => {
 };
 
 export function ArticleCard({ article, onToggleFavorite, onToggleRead }: ArticleCardProps) {
+  const { locale, copy } = useLocale();
   const [hasImageError, setHasImageError] = useState(false);
   const [pendingAction, setPendingAction] = useState<'favorite' | 'read' | null>(null);
   const imageSource = article.imageUrl && !hasImageError ? { uri: article.imageUrl } : null;
@@ -52,7 +55,7 @@ export function ArticleCard({ article, onToggleFavorite, onToggleRead }: Article
 
   return (
     <Pressable
-      accessibilityHint="Ouvre l’article dans votre navigateur"
+      accessibilityHint={copy.article.openHint}
       accessibilityRole="link"
       onPress={openArticle}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
@@ -65,7 +68,7 @@ export function ArticleCard({ article, onToggleFavorite, onToggleRead }: Article
           transition={150}
         />
       ) : (
-        <View accessibilityLabel="Image de l’article indisponible" style={styles.imageFallback}>
+        <View accessibilityLabel={copy.article.unknownImage} style={styles.imageFallback}>
           <Ionicons accessible={false} color={colors.primary} name="newspaper-outline" size={30} />
         </View>
       )}
@@ -74,7 +77,7 @@ export function ArticleCard({ article, onToggleFavorite, onToggleRead }: Article
           <Text numberOfLines={1} style={styles.source}>
             {article.sourceName}
           </Text>
-          <Text style={styles.date}>· {formatPublishedAt(article.publishedAt)}</Text>
+          <Text style={styles.date}>· {formatPublishedAt(article.publishedAt, locale)}</Text>
         </View>
         <Text style={[styles.title, article.userState.isRead && styles.readTitle]}>{article.title}</Text>
         {article.description ? (
@@ -84,12 +87,12 @@ export function ArticleCard({ article, onToggleFavorite, onToggleRead }: Article
         ) : null}
         {article.topics.length > 0 ? (
           <Text numberOfLines={1} style={styles.topics}>
-            {article.topics.join(' · ')}
+            {article.topics.map((topic) => copy.topics[topic as Topic] ?? topic).join(' · ')}
           </Text>
         ) : null}
         <View style={styles.actions}>
           <Pressable
-            accessibilityLabel={article.userState.isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            accessibilityLabel={article.userState.isFavorite ? copy.article.removeFavorite : copy.article.addFavorite}
             accessibilityRole="button"
             accessibilityState={{ disabled: pendingAction !== null }}
             disabled={pendingAction !== null}
@@ -106,7 +109,7 @@ export function ArticleCard({ article, onToggleFavorite, onToggleRead }: Article
             />
           </Pressable>
           <Pressable
-            accessibilityLabel={article.userState.isRead ? 'Marquer comme non lu' : 'Marquer comme lu'}
+            accessibilityLabel={article.userState.isRead ? copy.article.markUnread : copy.article.markRead}
             accessibilityRole="button"
             accessibilityState={{ disabled: pendingAction !== null }}
             disabled={pendingAction !== null}

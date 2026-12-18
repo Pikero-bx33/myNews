@@ -4,6 +4,11 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLocale } from '@/components/preferences/locale-context';
+import { LanguageSwitch } from '@/components/preferences/language-switch';
+import { getAuthErrorKey } from '@/lib/api/errors';
+import type { ErrorKey } from '@/data/ui';
+
 import { BrandLogo } from '@/components/branding/brand-logo';
 import { FormField } from '@/components/ui/form-field';
 import { PrimaryButton } from '@/components/ui/primary-button';
@@ -12,21 +17,21 @@ import { WebContentContainer } from '@/components/ui/web-content-container';
 import { authClient } from '@/lib/auth-client';
 import { colors, spacing, typography } from '@/theme/tokens';
 
-const validatePassword = (password: string) => {
+const validatePassword = (password: string): ErrorKey | null => {
   if (password.length < 8) {
-    return 'Le mot de passe doit contenir au moins 8 caractères.';
+    return 'passwordLength';
   }
 
   if (!/[A-Z]/.test(password)) {
-    return 'Le mot de passe doit contenir au moins une majuscule.';
+    return 'passwordUppercase';
   }
 
   if (!/\d/.test(password)) {
-    return 'Le mot de passe doit contenir au moins un chiffre.';
+    return 'passwordNumber';
   }
 
   if (!/[^A-Za-z0-9]/.test(password)) {
-    return 'Le mot de passe doit contenir au moins un caractère spécial.';
+    return 'passwordSpecial';
   }
 
   return null;
@@ -34,11 +39,12 @@ const validatePassword = (password: string) => {
 
 export default function RegisterScreen() {
   const insets = useSafeAreaInsets();
+  const { locale, copy, setLocale } = useLocale();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<ErrorKey | null>(null);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isPasswordConfirmationVisible, setIsPasswordConfirmationVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,19 +60,20 @@ export default function RegisterScreen() {
     }
 
     if (password !== passwordConfirmation) {
-      setErrorMessage('Les mots de passe ne correspondent pas.');
+      setErrorMessage('passwordMismatch');
       return;
     }
 
     setIsSubmitting(true);
 
-    const { error } = await authClient.signUp.email({ name, email, password });
-
-    if (error) {
-      setErrorMessage(error.message ?? 'Impossible de créer le compte.');
+    try {
+      const { error } = await authClient.signUp.email({ name, email, password });
+      if (error) setErrorMessage(getAuthErrorKey(error.code, 'signUp'));
+    } catch {
+      setErrorMessage('signUp');
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setIsSubmitting(false);
   };
 
   return (
@@ -77,33 +84,34 @@ export default function RegisterScreen() {
         keyboardShouldPersistTaps="handled">
         <WebContentContainer maxWidth={480}>
           <View style={styles.branding}>
+          <LanguageSwitch locale={locale} onChange={setLocale} />
           <View style={styles.logoContainer}>
             <BrandLogo width={144} />
           </View>
-          <Text style={styles.title}>Créer votre compte</Text>
-          <Text style={styles.subtitle}>Personnalisez votre fil d’actualité en quelques instants.</Text>
+          <Text style={styles.title}>{copy.auth.registerTitle}</Text>
+          <Text style={styles.subtitle}>{copy.auth.registerSubtitle}</Text>
           </View>
           <View style={styles.form}>
           <View style={styles.fields}>
-            <FormField autoCapitalize="words" label="Nom" onChangeText={setName} placeholder="Votre nom" value={name} />
+            <FormField autoCapitalize="words" label={copy.auth.name} onChangeText={setName} placeholder={copy.auth.namePlaceholder} value={name} />
             <FormField
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="email-address"
-              label="Adresse e-mail"
+              label={copy.auth.email}
               onChangeText={setEmail}
-              placeholder="vous@exemple.com"
+              placeholder={copy.auth.emailPlaceholder}
               value={email}
             />
             <FormField
               autoCapitalize="none"
               autoCorrect={false}
-              label="Mot de passe"
+              label={copy.auth.password}
               onChangeText={setPassword}
-              placeholder="Choisissez un mot de passe"
+              placeholder={copy.auth.choosePassword}
               rightAccessory={
                 <Pressable
-                  accessibilityLabel={isPasswordVisible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                  accessibilityLabel={isPasswordVisible ? copy.auth.hidePassword : copy.auth.showPassword}
                   accessibilityRole="button"
                   hitSlop={spacing.sm}
                   onPress={() => setIsPasswordVisible((isVisible) => !isVisible)}>
@@ -119,18 +127,18 @@ export default function RegisterScreen() {
               value={password}
             />
             <Text style={styles.passwordHelper}>
-              8 caractères minimum, avec une majuscule, un chiffre et un caractère spécial.
+              {copy.auth.passwordHelper}
             </Text>
             <FormField
               autoCapitalize="none"
               autoCorrect={false}
-              label="Confirmer le mot de passe"
+              label={copy.auth.confirmPassword}
               onChangeText={setPasswordConfirmation}
-              placeholder="Confirmez votre mot de passe"
+              placeholder={copy.auth.confirmPlaceholder}
               rightAccessory={
                 <Pressable
                   accessibilityLabel={
-                    isPasswordConfirmationVisible ? 'Masquer la confirmation du mot de passe' : 'Afficher la confirmation du mot de passe'
+                    isPasswordConfirmationVisible ? copy.auth.hideConfirmation : copy.auth.showConfirmation
                   }
                   accessibilityRole="button"
                   hitSlop={spacing.sm}
@@ -146,15 +154,15 @@ export default function RegisterScreen() {
               secureTextEntry={!isPasswordConfirmationVisible}
               value={passwordConfirmation}
             />
-            {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+            {errorMessage ? <Text style={styles.error}>{copy.errors[errorMessage]}</Text> : null}
           </View>
           <View style={styles.primaryAction}>
-            <PrimaryButton label="Créer un compte" loading={isSubmitting} onPress={() => void handleSignUp()} />
+            <PrimaryButton label={copy.auth.signUp} loading={isSubmitting} onPress={() => void handleSignUp()} />
           </View>
           </View>
           <View style={styles.footer}>
-            <Text style={styles.footerText}>Vous avez déjà un compte ?</Text>
-            <TextButton label="Se connecter" onPress={() => router.push('/login')} />
+            <Text style={styles.footerText}>{copy.auth.hasAccount}</Text>
+            <TextButton label={copy.auth.signIn} onPress={() => router.push('/login')} />
           </View>
         </WebContentContainer>
       </ScrollView>

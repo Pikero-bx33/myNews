@@ -1,5 +1,6 @@
 import { apiBaseUrl } from '@/lib/auth-client';
 import { getAuthenticatedRequestOptions } from '@/lib/api/authenticated-request';
+import { ApiError } from './errors';
 
 import type { FeedArticle } from './feed';
 
@@ -14,10 +15,10 @@ export async function getFavorites(): Promise<FeedArticle[]> {
   );
 
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       response.status === 401
-        ? 'Votre session a expiré. Veuillez vous reconnecter.'
-        : 'Impossible de charger vos articles enregistrés. Réessayez.',
+        ? 'sessionExpired'
+        : 'savedLoad',
     );
   }
 

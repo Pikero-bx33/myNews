@@ -12,6 +12,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useLocale } from '@/components/preferences/locale-context';
+import { getErrorKey } from '@/lib/api/errors';
+import type { ErrorKey } from '@/data/ui';
 import { BrandLogo } from '@/components/branding/brand-logo';
 import { ArticleCard } from '@/components/feed/article-card';
 import { useFeedRefresh } from '@/components/preferences/feed-refresh-context';
@@ -19,7 +22,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { TextButton } from '@/components/ui/text-button';
 import { getWebContentContainerStyle } from '@/components/ui/web-content-container';
 import { updateArticleState, type ArticleUserState } from '@/lib/api/articles';
-import { FeedRequestError, getFeed, getFeedUnavailableMessage, type FeedArticle, type FeedFreshness, type FeedUnavailableReason } from '@/lib/api/feed';
+import { FeedRequestError, getFeed, type FeedArticle, type FeedFreshness, type FeedUnavailableReason } from '@/lib/api/feed';
 import { formatFeedUpdatedAt } from '@/lib/feed-freshness';
 import { hydrateArticleStates, setArticleState, toArticleStatesById } from '@/store/article-states-slice';
 import type { AppDispatch, RootState } from '@/store/store';
@@ -39,21 +42,22 @@ const appendUniqueArticles = (currentArticles: FeedArticle[], nextArticles: Feed
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const { locale, copy } = useLocale();
   const dispatch = useDispatch<AppDispatch>();
   const { getPreferencesVersion } = useFeedRefresh();
   const loadedPreferencesVersion = useRef<number | null>(null);
   const feedRequestVersion = useRef(0);
   const articleStatesById = useSelector((state: RootState) => state.articleStates.byId);
   const [articles, setArticles] = useState<FeedArticle[]>([]);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<ErrorKey | null>(null);
+  const [errorMessage, setErrorMessage] = useState<ErrorKey | null>(null);
   const [errorReason, setErrorReason] = useState<FeedUnavailableReason>();
   const [hasMore, setHasMore] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
-  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState<ErrorKey | null>(null);
+  const [refreshError, setRefreshError] = useState<ErrorKey | null>(null);
   const [freshness, setFreshness] = useState<FeedFreshness | undefined>();
   const [staleReason, setStaleReason] = useState<FeedUnavailableReason>();
   const [page, setPage] = useState(1);
@@ -65,7 +69,7 @@ export default function HomeScreen() {
     }
 
     setErrorMessage(
-      error instanceof Error ? error.message : 'Impossible de charger vos actualités. Réessayez.',
+      getErrorKey(error, 'feedLoad'),
     );
     setErrorReason(error instanceof FeedRequestError ? error.reason : undefined);
   }, []);
@@ -102,7 +106,7 @@ export default function HomeScreen() {
       } catch (error) {
         if (requestVersion === feedRequestVersion.current) {
           if (isRefresh && !(error instanceof FeedRequestError && error.status === 409)) {
-            setRefreshError(error instanceof Error ? error.message : 'Impossible d’actualiser vos actualités.');
+            setRefreshError(getErrorKey(error, 'feedRefresh'));
           } else {
             handleFeedError(error);
           }
@@ -146,7 +150,7 @@ export default function HomeScreen() {
       }
 
       setLoadMoreError(
-        error instanceof Error ? error.message : 'Impossible de charger plus d’actualités. Réessayez.',
+        getErrorKey(error, 'feedMore'),
       );
     } finally {
       if (requestVersion === feedRequestVersion.current) setIsLoadingMore(false);
@@ -162,7 +166,7 @@ export default function HomeScreen() {
         dispatch(setArticleState({ articleId: article.id, userState }));
       } catch (error) {
         setActionError(
-          error instanceof Error ? error.message : 'Impossible de mettre à jour cet article.',
+          getErrorKey(error, 'articleUpdate'),
         );
       }
     },
@@ -183,7 +187,7 @@ export default function HomeScreen() {
     return (
       <View style={styles.centeredContainer}>
         <ActivityIndicator color={colors.primary} size="large" />
-        <Text style={styles.loadingText}>Chargement de vos actualités…</Text>
+        <Text style={styles.loadingText}>{copy.feed.loading}</Text>
       </View>
     );
   }
@@ -192,20 +196,20 @@ export default function HomeScreen() {
     const quotaExhausted = errorReason === 'quota_exhausted';
     return (
       <View style={styles.centeredContainer}>
-        <Text style={styles.error}>{errorMessage}</Text>
+        <Text style={styles.error}>{copy.errors[errorMessage]}</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => quotaExhausted ? router.navigate('/saved') : void loadFirstPage()}
           style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}>
-          <Text style={styles.retryButtonText}>{quotaExhausted ? 'Voir mes articles enregistrés' : 'Réessayer'}</Text>
+          <Text style={styles.retryButtonText}>{quotaExhausted ? copy.feed.viewSaved : copy.common.retry}</Text>
         </Pressable>
-        {quotaExhausted ? <TextButton label="Réessayer" onPress={() => void loadFirstPage()} /> : null}
+        {quotaExhausted ? <TextButton label={copy.common.retry} onPress={() => void loadFirstPage()} /> : null}
       </View>
     );
   }
 
-  const updatedAtLabel = freshness ? formatFeedUpdatedAt(freshness.updatedAt) : null;
-  const staleMessage = staleReason ? getFeedUnavailableMessage(staleReason) : null;
+  const updatedAtLabel = freshness ? formatFeedUpdatedAt(freshness.updatedAt, locale) : null;
+  const noticeKey = refreshError ?? staleReason;
 
   return (
     <FlatList
@@ -220,8 +224,8 @@ export default function HomeScreen() {
       ListEmptyComponent={
         <EmptyState
           iconName="newspaper-outline"
-          message="Aucun article ne correspond à vos préférences actuelles."
-          title="Aucun article trouvé"
+          message={copy.feed.emptyMessage}
+          title={copy.feed.emptyTitle}
         />
       }
       ListHeaderComponent={
@@ -229,22 +233,22 @@ export default function HomeScreen() {
           <View style={styles.logoContainer}>
             <BrandLogo width={144} />
           </View>
-          <Text style={styles.title}>Vos actualités</Text>
-          <Text style={styles.subtitle}>Votre sélection, selon vos centres d’intérêt.</Text>
-          <Text style={styles.freshness}>Actualités des 7 derniers jours{updatedAtLabel ? ` · ${updatedAtLabel}` : ''}</Text>
-          {staleMessage || refreshError ? (
+          <Text style={styles.title}>{copy.feed.title}</Text>
+          <Text style={styles.subtitle}>{copy.feed.subtitle}</Text>
+          <Text style={styles.freshness}>{copy.feed.window}{updatedAtLabel ? ` · ${updatedAtLabel}` : ''}</Text>
+          {noticeKey ? (
             <View style={styles.feedNotice} accessibilityLiveRegion="polite">
-              {articles.length > 0 ? <Text style={styles.noticeTitle}>Actualités déjà chargées</Text> : null}
-              <Text style={styles.subtitle}>{refreshError ?? staleMessage}</Text>
+              {articles.length > 0 ? <Text style={styles.noticeTitle}>{copy.feed.previousArticles}</Text> : null}
+              <Text style={styles.subtitle}>{copy.errors[noticeKey]}</Text>
             </View>
           ) : null}
-          {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
+          {actionError ? <Text style={styles.error}>{copy.errors[actionError]}</Text> : null}
         </View>
       }
       ListFooterComponent={
         hasMore ? (
           <View style={styles.loadMoreContainer}>
-            {loadMoreError ? <Text style={styles.loadMoreError}>{loadMoreError}</Text> : null}
+            {loadMoreError ? <Text style={styles.loadMoreError}>{copy.errors[loadMoreError]}</Text> : null}
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ busy: isLoadingMore, disabled: isLoadingMore || isRefreshing }}
@@ -259,7 +263,7 @@ export default function HomeScreen() {
                 <ActivityIndicator color={colors.primary} />
               ) : (
                 <Text style={styles.loadMoreButtonText}>
-                  {loadMoreError ? 'Réessayer' : 'Voir plus d’articles'}
+                  {loadMoreError ? copy.common.retry : copy.feed.loadMore}
                 </Text>
               )}
             </Pressable>

@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
+import { useLocale } from '@/components/preferences/locale-context';
+import { isLocale, type ErrorKey } from '@/data/ui';
+import { getErrorKey } from '@/lib/api/errors';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { getPreferences } from '@/lib/api/preferences';
 import { colors, spacing, typography } from '@/theme/tokens';
 
 export default function AppIndex() {
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { copy, setLocale } = useLocale();
+  const [errorMessage, setErrorMessage] = useState<ErrorKey | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [retryCount, setRetryCount] = useState(0);
 
@@ -25,13 +29,12 @@ export default function AppIndex() {
           return;
         }
 
+        if (isLocale(preferences?.interfaceLanguage)) setLocale(preferences.interfaceLanguage);
         router.replace(preferences ? '/home' : '/onboarding/languages');
       } catch (error) {
         if (isMounted) {
           setErrorMessage(
-            error instanceof Error
-              ? error.message
-              : 'Impossible de vérifier vos préférences. Réessayez.',
+            getErrorKey(error, 'preferencesCheck'),
           );
         }
       } finally {
@@ -46,7 +49,7 @@ export default function AppIndex() {
     return () => {
       isMounted = false;
     };
-  }, [retryCount]);
+  }, [retryCount, setLocale]);
 
   if (isLoading) {
     return (
@@ -58,8 +61,8 @@ export default function AppIndex() {
 
   return (
     <View style={styles.centeredContainer}>
-      <Text style={styles.error}>{errorMessage}</Text>
-      <PrimaryButton label="Réessayer" onPress={() => setRetryCount((count) => count + 1)} />
+      <Text style={styles.error}>{errorMessage ? copy.errors[errorMessage] : null}</Text>
+      <PrimaryButton label={copy.common.retry} onPress={() => setRetryCount((count) => count + 1)} />
     </View>
   );
 }

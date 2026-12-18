@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useLocale } from '@/components/preferences/locale-context';
 import { FormField } from '@/components/ui/form-field';
 import { PrimaryButton } from '@/components/ui/primary-button';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
@@ -11,6 +12,7 @@ type KeywordEditorProps = {
 };
 
 export function KeywordEditor({ keywords, onChangeKeywords }: KeywordEditorProps) {
+  const { copy } = useLocale();
   const [keyword, setKeyword] = useState('');
 
   const addKeyword = () => {
@@ -33,21 +35,21 @@ export function KeywordEditor({ keywords, onChangeKeywords }: KeywordEditorProps
         <View style={styles.input}>
           <FormField
             autoCapitalize="sentences"
-            label="Ajouter un mot-clé"
+            label={copy.preferences.addKeyword}
             onChangeText={setKeyword}
             onSubmitEditing={addKeyword}
-            placeholder="Ex. SpaceX"
+            placeholder={copy.preferences.keywordPlaceholder}
             returnKeyType="done"
             value={keyword}
           />
         </View>
-        <PrimaryButton disabled={!keyword.trim()} label="Ajouter" onPress={addKeyword} />
+        <PrimaryButton disabled={!keyword.trim()} label={copy.preferences.add} onPress={addKeyword} />
       </View>
       {keywords.length > 0 ? (
         <View style={styles.keywords}>
           {keywords.map((item) => (
             <Pressable
-              accessibilityLabel={`Supprimer ${item}`}
+              accessibilityLabel={copy.preferences.removeKeyword(item)}
               accessibilityRole="button"
               key={item}
               onPress={() => onChangeKeywords(keywords.filter((keywordItem) => keywordItem !== item))}

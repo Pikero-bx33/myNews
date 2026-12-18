@@ -25,6 +25,7 @@ export const userPreferencesSchema = z
   .object({
     topics: nonEmptyStringArray,
     keywords: caseInsensitiveNonEmptyStringArray,
+    interfaceLanguage: z.enum(["fr", "en"]).optional(),
     contentLanguages: z
       .array(z.enum(["fr", "en"]))
       .transform((values) => [...new Set(values)]),

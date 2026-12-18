@@ -2,6 +2,18 @@
 
 Upcoming sprints 8–11 are tracked in the [project roadmap](../README.md#roadmap). Record implementation decisions and validation results here as each sprint or meaningful block is completed.
 
+## 2026-12-18 — Sprint 10B: French and English interface (implementation block)
+
+**Goal:** Add a bilingual interface before the broader visual redesign, following the portfolio's typed frontend content architecture.
+
+**Changes:** Centralized UI text in typed `uiText[locale]` dictionaries and added a root locale context. Language selection is available before authentication, during onboarding and in Edit Preferences. Device storage remembers the pre-authentication choice; authenticated preferences persist an optional `interfaceLanguage` code in MongoDB. Existing preferences remain valid without it. Account language restoration and translated errors, accessibility, navigation, topics and date labels apply across the existing screens. Changing only the interface language leaves feed preferences and cache keys unchanged.
+
+**Verification:** Backend and frontend TypeScript checks, backend build, frontend lint and Web static export passed. Six regression tests passed, including validation of old and new preference shapes, unchanged cache keys and feed selection when only the interface locale changes, and translated quota/date feedback.
+
+**User validation:** The user confirmed the bilingual implementation appears to work and approved committing the sprint.
+
+**Pending:** Complete dedicated cross-device account restoration and Web/browser validation. Sprint 11 will redesign the bilingual screens together.
+
 ## 2026-12-18 — Sprint 10: About myNews (implementation block)
 
 **Goal:** Give users a concise explanation of the application and its first-version limitations from Profile.

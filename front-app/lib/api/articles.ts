@@ -1,5 +1,7 @@
 import { apiBaseUrl } from '@/lib/auth-client';
 import { getAuthenticatedRequestOptions } from '@/lib/api/authenticated-request';
+import type { ErrorKey } from '@/data/ui';
+import { ApiError } from './errors';
 
 export type ArticleUserState = {
   isFavorite: boolean;
@@ -14,16 +16,16 @@ type ArticleStateResponse = ArticleUserState & {
   articleId: string;
 };
 
-const getErrorMessage = (status: number) => {
+const getErrorKey = (status: number): ErrorKey => {
   if (status === 401) {
-    return 'Votre session a expiré. Veuillez vous reconnecter.';
+    return 'sessionExpired';
   }
 
   if (status === 404) {
-    return 'Cet article n’est plus disponible.';
+    return 'articleUnavailable';
   }
 
-  return 'Impossible de mettre à jour cet article. Réessayez.';
+  return 'articleUpdate';
 };
 
 export async function updateArticleState(
@@ -42,7 +44,7 @@ export async function updateArticleState(
   });
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(response.status));
+    throw new ApiError(getErrorKey(response.status));
   }
 
   const body: ArticleStateResponse = await response.json();

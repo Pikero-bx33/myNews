@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import { authClient } from '@/lib/auth-client';
+import { ApiError } from './errors';
 
 export const getAuthenticatedRequestOptions = async () => {
   const headers = {
@@ -17,7 +18,7 @@ export const getAuthenticatedRequestOptions = async () => {
   const cookie = await authClient.getCookie();
 
   if (!cookie) {
-    throw new Error('Votre session est indisponible. Veuillez vous reconnecter.');
+    throw new ApiError('sessionUnavailable');
   }
 
   return {

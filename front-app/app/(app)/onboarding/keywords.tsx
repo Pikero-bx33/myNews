@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
+import { useLocale } from '@/components/preferences/locale-context';
+import { getErrorKey } from '@/lib/api/errors';
+import type { ErrorKey } from '@/data/ui';
 import { OnboardingScreen } from '@/components/onboarding/onboarding-screen';
 import { KeywordEditor } from '@/components/preferences/keyword-editor';
 import { PrimaryButton } from '@/components/ui/primary-button';
@@ -12,8 +15,9 @@ import { colors, typography } from '@/theme/tokens';
 import { useOnboarding } from './_layout';
 
 export default function KeywordsScreen() {
+  const { locale, copy } = useLocale();
   const { contentLanguages, keywords, setKeywords, topics } = useOnboarding();
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<ErrorKey | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const finishOnboarding = async () => {
@@ -24,6 +28,7 @@ export default function KeywordsScreen() {
       await savePreferences({
         blockedSources: [],
         contentLanguages,
+        interfaceLanguage: locale,
         keywords,
         preferredSources: [],
         topics,
@@ -31,9 +36,7 @@ export default function KeywordsScreen() {
       router.replace('/home');
     } catch (error) {
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'Impossible d’enregistrer vos préférences. Réessayez.',
+        getErrorKey(error, 'preferencesSave'),
       );
     } finally {
       setIsSaving(false);
@@ -42,14 +45,14 @@ export default function KeywordsScreen() {
 
   return (
     <OnboardingScreen
-      description="Ajoutez des sujets précis comme Tesla, SpaceX ou IA. Cette étape est facultative."
+      description={copy.onboarding.keywordsDescription}
       step={3}
-      title="Vos mots-clés">
+      title={copy.onboarding.keywordsTitle}>
       <KeywordEditor keywords={keywords} onChangeKeywords={setKeywords} />
-      {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
+      {errorMessage ? <Text style={styles.error}>{copy.errors[errorMessage]}</Text> : null}
       <View style={styles.actions}>
-        <TextButton disabled={isSaving} label="Retour" onPress={() => router.replace('/onboarding/topics')} />
-        <PrimaryButton label="Terminer" loading={isSaving} onPress={() => void finishOnboarding()} />
+        <TextButton disabled={isSaving} label={copy.common.back} onPress={() => router.replace('/onboarding/topics')} />
+        <PrimaryButton label={copy.common.finish} loading={isSaving} onPress={() => void finishOnboarding()} />
       </View>
     </OnboardingScreen>
   );
