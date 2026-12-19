@@ -1,10 +1,3 @@
-import type { ContentLanguage } from '@/lib/api/preferences';
-
-export const contentLanguageOptions: { value: ContentLanguage }[] = [
-  { value: 'fr' },
-  { value: 'en' },
-];
-
 export const topicOptions = [
   { slug: 'sport' },
   { slug: 'technology' },

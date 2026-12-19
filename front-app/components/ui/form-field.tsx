@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type ComponentProps } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Platform, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
 
 import { colors, radius, spacing, typography } from '@/theme/tokens';
@@ -6,15 +7,25 @@ import { colors, radius, spacing, typography } from '@/theme/tokens';
 type FormFieldProps = Omit<TextInputProps, 'onBlur' | 'onFocus' | 'style'> & {
   label: string;
   rightAccessory?: ReactNode;
+  iconName?: ComponentProps<typeof Ionicons>['name'];
 };
 
-export function FormField({ label, rightAccessory, ...inputProps }: FormFieldProps) {
+export function FormField({ label, rightAccessory, iconName, ...inputProps }: FormFieldProps) {
   const [isFocused, setIsFocused] = useState(false);
 
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
       <View style={[styles.inputContainer, isFocused && styles.inputFocused]}>
+        {iconName ? (
+          <Ionicons
+            accessible={false}
+            color={colors.textPrimary}
+            name={iconName}
+            size={20}
+            style={styles.leftAccessory}
+          />
+        ) : null}
         <TextInput
           accessibilityLabel={label}
           onBlur={() => setIsFocused(false)}
@@ -48,7 +59,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     minHeight: 48,
   },
-  inputFocused: { borderColor: colors.primary, borderWidth: 2 },
-  label: { ...typography.caption, color: colors.textPrimary },
-  rightAccessory: { marginRight: spacing.xs },
+  inputFocused: { borderColor: colors.brandRed, borderWidth: 2 },
+  label: {
+    ...typography.bodySecondary,
+    fontFamily: 'Inter_600SemiBold',
+    color: colors.textPrimary,
+  },
+  leftAccessory: { marginLeft: spacing.md },
+  rightAccessory: { marginRight: spacing.md, minWidth: 28, alignItems: 'center' },
 });

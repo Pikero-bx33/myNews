@@ -2,7 +2,7 @@
 
 ## Deployment goals
 
-myNews will expose one public HTTPS Express API used by both clients:
+myNews exposes one public HTTPS Express API used by both clients:
 
 - Expo Web for the portfolio Live Demo;
 - future iOS and Android native builds.
@@ -36,6 +36,8 @@ The mobile and web clients never call TheNewsAPI directly. Better Auth remains t
 - Expo Go / local Metro.
 - Local Express API on the Mac LAN or localhost.
 - `EXPO_PUBLIC_API_URL` points to a reachable local API URL.
+- `EXPO_PUBLIC_LOCAL_WEB_API_URL` optionally selects the localhost backend for Expo Web development at `http://localhost:8081`, while native and LAN Web use `EXPO_PUBLIC_API_URL`.
+- The local Web origin must be listed exactly in both `CORS_ORIGINS` and `BETTER_AUTH_TRUSTED_ORIGINS`. HTTP development uses `SameSite=Lax` session cookies for same-host Web requests across the two local ports. Production retains secure HTTPS cookies.
 - Local environment files are not committed.
 
 ### Preview
@@ -64,7 +66,7 @@ Development and production secrets, URLs, cookies, and origins must not be share
 | --- | --- |
 | Service type | Web Service |
 | Root directory | `back-api` |
-| Public API URL | `https://mynews-api-3gx9.onrender.com` |
+| Public API URL | `https://api.mynewsfeed.fyi` (Render origin `https://mynews-api-3gx9.onrender.com`) |
 | Node.js | `22.23.1` |
 | Build command | `yarn install --frozen-lockfile --production=false && yarn build` |
 | Start command | `yarn start` |
@@ -100,10 +102,10 @@ The server listens explicitly on `0.0.0.0:${PORT}`. `PORT` remains optional loca
 | `BETTER_AUTH_URL` | Better Auth public API base URL | Required public HTTPS API URL |
 | `THE_NEWS_API_KEY` | Server-only TheNewsAPI request token | Required secret |
 | `NODE_ENV` | Disables the development request logger and changes current Expo origin handling | Set to `production` in production |
-| `CORS_ORIGINS` | Comma-separated browser origins allowed by Express CORS | Optional until Expo Web is deployed |
-| `BETTER_AUTH_TRUSTED_ORIGINS` | Comma-separated additional Better Auth origins | Optional until Expo Web is deployed |
+| `CORS_ORIGINS` | Comma-separated browser origins allowed by Express CORS | Exact public Web origin |
+| `BETTER_AUTH_TRUSTED_ORIGINS` | Comma-separated additional Better Auth origins | Exact public Web origin |
 
-`back-api/.env.example` lists all seven variables and contains no real secret. Zod validates the required values (`MONGO_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and `THE_NEWS_API_KEY`) at startup. `NODE_ENV` defaults to `development`; allowed values are `development`, `production`, and `test`.
+`back-api/.env.example` lists the backend variables and contains no real secret. Zod validates the required values (`MONGO_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, and `THE_NEWS_API_KEY`) at startup. `NODE_ENV` defaults to `development`; allowed values are `development`, `production`, and `test`.
 
 Both origin variables are trimmed, split on commas, emptied values removed, and duplicates removed. `CORS_ORIGINS` never accepts wildcards; production also rejects wildcard entries in `BETTER_AUTH_TRUSTED_ORIGINS`.
 
@@ -111,13 +113,13 @@ Both origin variables are trimmed, split on commas, emptied values removed, and 
 
 Current Better Auth configuration:
 
-- backend `baseURL` is `BETTER_AUTH_URL`, configured in Render as `https://mynews-api-3gx9.onrender.com`;
+- backend `baseURL` is `BETTER_AUTH_URL`, with the production custom API domain `https://api.mynewsfeed.fyi`;
 - backend `basePath` is `/api/v1/auth`;
 - native client base URL is `${EXPO_PUBLIC_API_URL}/api/v1/auth`;
 - the Expo plugin uses scheme `frontapp` and Secure Store on native;
 - trusted origins are `frontapp://`, `exp://` / `exp://**` outside production, and any exact values configured through `BETTER_AUTH_TRUSTED_ORIGINS`.
 
-Before a web deployment, Sprint 7C must set the exact Expo Web origin in both origin variables. `frontapp://` remains supported for native builds; `exp://` patterns remain development-only. Do not retain localhost origins in a production Better Auth allowlist.
+Production Web runs at `https://app.mynewsfeed.fyi`. Configure this exact origin in both production origin variables. `frontapp://` remains supported for native builds; `exp://` patterns remain development-only. Do not retain localhost origins in a production Better Auth allowlist.
 
 ## CORS and trusted origins
 
@@ -140,9 +142,9 @@ Native and Web cannot reuse the current data-request mechanism unchanged:
 - On Web, browsers manage cookies. JavaScript cannot reliably set the `Cookie` request header, and `expo-secure-store` has no browser storage implementation.
 - A cross-origin browser client needs `credentials: 'include'`, exact credentialed CORS, and a cookie policy compatible with the two public origins.
 
-This is the main Sprint 7B prerequisite for a functional Live Demo. Implement a platform-specific web authentication/API client rather than weakening native session handling or introducing a second authentication system.
+The platform-specific authenticated-request behavior is implemented. Web uses credentialed browser requests, and native forwards the Better Auth session through its Expo integration.
 
-For Safari compatibility, avoid treating the API as an unrelated third-party cookie domain. The preferred future topology is a web host and API host under a shared custom parent domain, with the final Better Auth cookie policy validated on Safari. Expo Hosting and an unrelated API subdomain are acceptable for a first technical test only after browser session persistence has been verified.
+For Safari compatibility, avoid treating the API as an unrelated third-party cookie domain. The target topology is a frontend and API under a shared custom parent domain, with the final Better Auth cookie policy validated on Safari. An unrelated Render Static Site and `onrender.com` API are acceptable only for the initial technical deployment.
 
 ## MongoDB Atlas
 
@@ -185,36 +187,53 @@ npx expo export --platform web
 
 successfully creates `front-app/dist`. The directory is ignored by Git.
 
-Export success does not prove runtime web authentication: the browser-specific session work described above remains required in Sprint 7B. `EXPO_PUBLIC_API_URL` is read at bundle time with no localhost fallback, so each preview/production export must receive the intended public HTTPS API URL.
+Static export and public CORS checks validate deployment prerequisites; authenticated browser interactions still require runtime testing. `EXPO_PUBLIC_API_URL` is read at bundle time with no localhost fallback, so each preview/production export must receive the intended public HTTPS API URL.
 
-### Expo Hosting (Sprint 7D.2)
+### Render Static Site (Sprint 7D.4)
 
-**Expo Hosting** is selected for the first public Expo Web deployment. It directly deploys the existing static `dist` export and provides an HTTPS `*.expo.app` preview URL without an additional hosting configuration file.
+**Render Static Site** is selected for the public Expo Web deployment. It serves the existing static `dist` export; no `render.yaml`, server runtime, or additional package is needed.
 
-The current configuration is ready for this service:
+Create the static site from this repository with these dashboard settings:
 
-- `expo.web.output` is explicitly `static`;
-- `npx expo export --platform web` generates `front-app/dist`;
-- no `eas.json` is required for a manual web deployment;
-- no Expo Services project ID is currently configured. Link the project manually before the first deployment rather than adding an ID by hand.
+| Setting | Value |
+| --- | --- |
+| Root directory | `front-app` |
+| Build command | `yarn install --frozen-lockfile && npx expo export --platform web` |
+| Publish directory | `dist` |
+| Node.js version | `22.23.1` |
+| Build environment | `EXPO_PUBLIC_API_URL=https://api.mynewsfeed.fyi` |
+| Build environment | `SKIP_INSTALL_DEPS=true` |
 
-From `front-app`, the manual first-preview sequence is:
+`SKIP_INSTALL_DEPS=true` prevents Render from performing its automatic dependency installation before the explicit locked Yarn installation in the build command. `EXPO_PUBLIC_API_URL` is public build configuration embedded in the web bundle; do not add backend secrets, cookies, `CORS_ORIGINS`, or `BETTER_AUTH_TRUSTED_ORIGINS` to the static site.
 
-```bash
-eas login
-eas whoami
-eas init
-npx expo export --platform web
-eas deploy
+In the Render dashboard, add this static-site rewrite rule after the first deploy:
+
+| Source | Destination | Action |
+| --- | --- | --- |
+| `/*` | `/index.html` | Rewrite |
+
+Render serves existing assets before it applies a rewrite, so this rule preserves the exported JavaScript, images, and fonts while allowing Expo Router to resolve direct requests such as `/login`, `/home`, and `/preferences/edit`.
+
+The active production topology is:
+
+```text
+https://app.mynewsfeed.fyi → Render Static Site
+https://api.mynewsfeed.fyi → Render Web Service
 ```
 
-`eas init` associates the app with an Expo Services project and writes its generated project ID to the app configuration. On the first `eas deploy`, choose an available preview subdomain when prompted. Do not use `eas deploy --prod` for this first deployment.
+Both custom domains serve HTTPS. The production Web bundle uses `EXPO_PUBLIC_API_URL=https://api.mynewsfeed.fyi`. The intended API service configuration is:
 
-Set `EXPO_PUBLIC_API_URL=https://mynews-api-3gx9.onrender.com` in the local build environment before exporting. It is public build configuration, embedded in the web bundle; do not add backend secrets, cookies, `CORS_ORIGINS`, or `BETTER_AUTH_TRUSTED_ORIGINS` to Expo Hosting.
+```text
+BETTER_AUTH_URL=https://api.mynewsfeed.fyi
+CORS_ORIGINS=https://app.mynewsfeed.fyi
+BETTER_AUTH_TRUSTED_ORIGINS=https://app.mynewsfeed.fyi
+```
+
+Production retains secure HTTPS cookies. The local HTTP development cookie exception is selected only when the backend runs in development with an HTTP base URL.
 
 ## Expo Build / EAS
 
-There is no `eas.json`, no `expo.extra.eas.projectId`, and no configured Expo project ID. No account or project has been connected in Sprint 7A.
+There is no `eas.json`. The Expo Services project remains linked through `expo.extra.eas.projectId`; retain it for future native builds, EAS Build, and optional Expo previews. Render Static Site is the selected host for the production Web client.
 
 Future build profiles should be considered only in Sprint 7E:
 
@@ -292,8 +311,9 @@ App Store / TestFlight distribution is deliberately deferred. This is a product 
 - [x] Configure production environment variables in the Render dashboard, including `BETTER_AUTH_URL` with the public Render URL.
 - [x] Verify Atlas access, `GET /health` (`200`), and unauthenticated `GET /api/v1/preferences` (`401`).
 - [x] Validate the public backend on iPhone over 4G: login/session, feed, pagination, article state, Saved, preferences, logout/login, and relaunch persistence.
-- [ ] Link the Expo project manually and deploy the Expo Web preview with the public HTTPS API URL.
-- [ ] Add exact deployed web origin to CORS and Better Auth.
+- [x] Create the Render Static Site from `front-app` and deploy the Expo Web export with the public HTTPS API URL.
+- [ ] Add the Render static-site rewrite for direct Expo Router URLs.
+- [x] Add exact deployed web origin to CORS and Better Auth. Production credentialed preflight and session requests were verified on 2026-12-19.
 - [ ] Test registration, login, reload/session restoration, feed, favorites, preferences and logout in a browser.
 - [ ] Add portfolio Live Demo, GitHub and QR links after validation.
 
@@ -305,8 +325,8 @@ App Store / TestFlight distribution is deliberately deferred. This is a product 
 
 ## Known limitations
 
-- The public Render backend is deployed; Expo Web, a custom domain, an Expo project, EAS configuration, and native builds remain pending.
-- Current browser authentication is not production-ready because it reuses native Secure Store/cookie forwarding assumptions.
+- Both the public Render backend and Static Site are accessible through the shared custom domains. Authenticated browser testing remains subject to user validation and feed quota.
+- Browser authentication across unrelated public domains depends on cross-site cookies and is not Safari-ready; the shared-domain topology remains required before production validation.
 - Native identifiers and production app icons are pending.
 
 ## Future App Store / TestFlight

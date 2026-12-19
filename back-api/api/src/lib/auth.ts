@@ -10,6 +10,9 @@ const trustedOrigins = [
   ...env.betterAuthTrustedOrigins,
 ];
 
+const isLocalHttpDevelopment =
+  env.nodeEnv === "development" && new URL(env.betterAuthUrl).protocol === "http:";
+
 export const auth = betterAuth({
   database: mongodbAdapter(mongoClient.db(), {
     client: mongoClient,
@@ -30,8 +33,8 @@ export const auth = betterAuth({
       generateId: () => crypto.randomUUID(),
     },
     defaultCookieAttributes: {
-      sameSite: "none",
-      secure: true,
+      sameSite: isLocalHttpDevelopment ? "lax" : "none",
+      secure: !isLocalHttpDevelopment,
     },
   },
 });

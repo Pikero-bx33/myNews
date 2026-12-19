@@ -31,7 +31,7 @@
           "image": "./assets/branding/mynews-splash-logo.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#F9FAFB"
+          "backgroundColor": "#F8F7F5"
         }
       ],
       "expo-secure-store",

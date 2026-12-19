@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import type { ReactNode } from 'react';
 
 type WebContentContainerProps = {
@@ -7,19 +7,12 @@ type WebContentContainerProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-export const getWebContentContainerStyle = (maxWidth: number): ViewStyle =>
-  Platform.OS === 'web'
-    ? {
-        alignSelf: 'center',
-        maxWidth,
-        width: '100%',
-      }
-    : styles.nativeContent;
+export const getWebContentContainerStyle = (maxWidth: number): ViewStyle => ({
+  alignSelf: 'center',
+  maxWidth,
+  width: '100%',
+});
 
 export function WebContentContainer({ children, maxWidth, style }: WebContentContainerProps) {
   return <View style={[getWebContentContainerStyle(maxWidth), style]}>{children}</View>;
 }
-
-const styles = StyleSheet.create({
-  nativeContent: { width: '100%' },
-});

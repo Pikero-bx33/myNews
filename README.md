@@ -46,11 +46,13 @@ cd ../front-app && yarn
 
 Create local `.env` files from the matching `.env.example` files. On a physical iPhone, `EXPO_PUBLIC_API_URL` must point to an address reachable from the device, for example `http://<local-machine-ip>:3001`.
 
+For Expo Web on the backend's Mac, set `EXPO_PUBLIC_LOCAL_WEB_API_URL=http://localhost:3001` in the frontend `.env`. Add `http://localhost:8081` and `http://<local-machine-ip>:8081` to both `CORS_ORIGINS` and `BETTER_AUTH_TRUSTED_ORIGINS` in the backend `.env`. Use the same hostname for the Web frontend and API during local HTTP development, so the browser can retain the session cookie. Mobile Web on the LAN uses `EXPO_PUBLIC_API_URL`.
+
 ## Environment Variables
 
-Backend: `PORT`, `MONGO_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `THE_NEWS_API_KEY`.
+Backend: `PORT`, `MONGO_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `THE_NEWS_API_KEY`, `CORS_ORIGINS`, `BETTER_AUTH_TRUSTED_ORIGINS`.
 
-Frontend: `EXPO_PUBLIC_API_URL`.
+Frontend: `EXPO_PUBLIC_API_URL`, optional `EXPO_PUBLIC_LOCAL_WEB_API_URL` for localhost development.
 
 Do not commit real values.
 
@@ -67,6 +69,8 @@ yarn dev
 cd front-app
 npx expo start
 ```
+
+Run `yarn web` from `front-app` to test the browser interface at `http://localhost:8081`.
 
 ## Main User Flow
 
@@ -95,7 +99,7 @@ All business routes derive the user from the Better Auth session.
 
 ## Design & Branding
 
-The interface uses a light editorial system with Inter and the myNews brand assets. The product interaction color remains blue. The supplied iOS app icon still has transparency and must be replaced by an opaque production asset before a native release.
+The interface uses a light editorial system with Inter and the myNews brand assets. The Sprint 11 palette uses warm white, black primary actions and red interactive accents. The supplied iOS app icon still has transparency and must be replaced by an opaque production asset before a native release.
 
 ## MVP Limitations
 
@@ -138,18 +142,22 @@ Cache and quota behavior pass simulated provider/database tests. Keyword queries
 - [x] User confirmed the bilingual implementation appears to work.
 - [ ] Complete dedicated cross-device account restoration and Web/browser validation.
 
-### Sprint 11 — Visual redesign and responsive Web (planned)
+### Sprint 11 — Visual redesign and responsive Web (approved for production)
 
-- [ ] Define a modern editorial visual direction and validate the mockups before integration.
-- [ ] Refresh the design system and navigation.
-- [ ] Redesign Sign Up, Sign In, Onboarding, Home, Saved and Profile with consistent components and typography.
-- [ ] Apply the same visual direction to the About myNews screen.
-- [ ] Redesign loading, empty and error states across screens, including quota exhaustion and the retry action; preserve the branded screen layout and provide clear recovery actions.
-- [ ] Adapt the Web experience to desktop and tablet screens, including navigation, content widths and a responsive article layout.
+- [x] Define a modern editorial visual direction and validate the mockups before integration.
+- [x] Refresh the design system and navigation.
+- [x] Redesign Welcome, Sign Up, Sign In, Onboarding, Home, Saved, Profile and Preferences with consistent components and typography.
+- [x] Apply the same visual direction to the About myNews screen.
+- [x] Redesign loading, empty and error states across screens, including quota exhaustion and the retry action; preserve the branded screen layout and provide clear recovery actions.
+- [x] Use the shared mobile layout on Web, with a centered smartphone frame for desktop and wider browser windows.
 - [ ] Validate the interface on iOS, Android and Web across mobile, tablet and desktop screen sizes.
+
+Initial native authentication concepts: [Sign In PNG](docs/screens/sprint-11/signin-native-v1.png) and [Sign Up PNG](docs/screens/sprint-11/signup-native-v1.png). The [visual brief](docs/screens/sprint-11/auth-mockups.md) records the proposed direction and generation prompts.
+
+Revised native proposal after user-supplied visual references: [six-screen welcome, authentication and onboarding flow](docs/screens/sprint-11/native-flow-v2.md), approved by the user. The complementary [five authenticated screen concepts](docs/screens/sprint-11/native-app-v2.md) were also approved and implemented. The user approved the final design and production release on 2026-12-19. Production-targeted Web export, frontend checks, backend build and regression tests passed. Dedicated cross-platform tests remain tracked.
 
 The weekly Notion user export is deferred. Native assets, deployment and release preparation remain tracked in the deployment document. Product extensions such as search, notifications, advanced ranking and social features remain post-MVP.
 
 Completed sprints and their verification results are recorded in [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md).
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the audited deployment architecture and the production-readiness work planned before any public deployment.
+The public Web app is [app.mynewsfeed.fyi](https://app.mynewsfeed.fyi); the production API is [api.mynewsfeed.fyi](https://api.mynewsfeed.fyi). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for hosting and environment configuration.

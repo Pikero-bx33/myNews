@@ -44,6 +44,7 @@ The codebase should therefore remain:
 
 Avoid unnecessary abstraction or enterprise-style architecture when a simpler solution is sufficient.
 
+
 ---
 
 # 3. Repository structure
@@ -446,6 +447,7 @@ Current high-level structure:
 
 ```text
 (auth)
+├── welcome
 ├── login
 └── register
 
@@ -1046,7 +1048,7 @@ Do not infer `isRead = true` from article opening.
 
 # 36. Planned main navigation
 
-Target MVP bottom navigation:
+MVP mobile bottom navigation:
 
 ```text
 Home
@@ -1061,6 +1063,8 @@ Home     → personalized feed
 Saved    → favorite articles
 Profile  → account + preferences + logout
 ```
+
+Web uses the same bottom navigation. Wider browser windows present the mobile interface in a centered smartphone frame.
 
 A future fourth tab may be:
 
@@ -1098,20 +1102,21 @@ Avoid:
 Current core palette:
 
 ```text
-Primary        #2563EB
-Primary light  #3B82F6
-Primary soft   #DBEAFE
+Primary        #111111
+Primary light  #303030
+Primary soft   #FCE9ED
+Brand accent   #DC0028
 
-Background     #F9FAFB
+Background     #F8F7F5
 Surface        #FFFFFF
 
-Text primary   #111827
-Text secondary #6B7280
+Text primary   #111111
+Text secondary #575757
 
-Border         #E5E7EB
+Border         #DAD8D5
 
 Success        #10B981
-Error          #EF4444
+Error          #BC0024
 ```
 
 Typical radius:
@@ -1120,7 +1125,7 @@ Typical radius:
 10–12px
 ```
 
-Use generous spacing and strong hierarchy.
+Use generous spacing and strong hierarchy. Primary actions are black; red identifies active navigation, selected options and secondary actions. See `docs/DESIGN_SYSTEM.md` for component patterns and responsive layout.
 
 ---
 

@@ -2,12 +2,15 @@ export type Locale = 'fr' | 'en';
 
 const fr = {
   common: {
+    unavailable: 'Service indisponible',
     home: 'Accueil', saved: 'Enregistrés', profile: 'Profil', preferences: 'Préférences',
     about: 'À propos de myNews', interfaceLanguage: 'Langue de l’interface', retry: 'Réessayer',
     back: 'Retour', continue: 'Continuer', finish: 'Terminer', cancel: 'Annuler',
     backToProfile: 'Retour au profil', savePreferences: 'Enregistrer les préférences',
   },
   auth: {
+    welcomeTitle: 'L’actualité, à votre façon.', welcomeSubtitle: 'Votre sélection, selon vos centres d’intérêt.',
+    loginTab: 'Connexion', registerTab: 'Inscription', welcomeBack: 'Retour à l’accueil', welcomeAgain: 'Heureux de vous retrouver.',
     tagline: 'Vos actualités, selon vos intérêts.', signIn: 'Se connecter', signUp: 'Créer un compte',
     registerTitle: 'Créer votre compte', registerSubtitle: 'Personnalisez votre fil d’actualité en quelques instants.',
     noAccount: 'Vous n’avez pas encore de compte ?', hasAccount: 'Vous avez déjà un compte ?',
@@ -19,6 +22,8 @@ const fr = {
     passwordHelper: '8 caractères minimum, avec une majuscule, un chiffre et un caractère spécial.',
   },
   preferences: {
+    contentHint: 'Sélectionnez une ou deux langues.', keywordHint: 'Des mots-clés précis peuvent réduire le nombre de résultats.',
+    topicsHint: 'Sélectionnez les thèmes qui vous intéressent.',
     title: 'Vos préférences', description: 'Affinez les actualités que vous souhaitez recevoir.',
     languages: 'Langues de contenu', topics: 'Centres d’intérêt', keywords: 'Mots-clés',
     optionalKeywords: 'Facultatif : ajoutez des sujets plus précis.', loading: 'Chargement de vos préférences…',
@@ -39,6 +44,8 @@ const fr = {
   },
   contentLanguages: { fr: 'Français', en: 'Anglais' },
   feed: {
+    refresh: 'Actualiser les actualités',
+    quotaTitle: 'Actualisation limitée',
     title: 'Vos actualités', subtitle: 'Votre sélection, selon vos centres d’intérêt.', loading: 'Chargement de vos actualités…',
     emptyTitle: 'Aucun article trouvé', emptyMessage: 'Aucun article ne correspond à vos préférences actuelles.',
     window: 'Actualités des 7 derniers jours', updatedToday: (time: string) => `Mis à jour à ${time}`,
@@ -95,12 +102,15 @@ const fr = {
 
 const en: typeof fr = {
   common: {
+    unavailable: 'Service unavailable',
     home: 'Home', saved: 'Saved', profile: 'Profile', preferences: 'Preferences',
     about: 'About myNews', interfaceLanguage: 'Interface language', retry: 'Try again',
     back: 'Back', continue: 'Continue', finish: 'Finish', cancel: 'Cancel',
     backToProfile: 'Back to profile', savePreferences: 'Save preferences',
   },
   auth: {
+    welcomeTitle: 'The news, your way.', welcomeSubtitle: 'Your selection, tailored to your interests.',
+    loginTab: 'Sign in', registerTab: 'Sign up', welcomeBack: 'Back to welcome', welcomeAgain: 'Welcome back.',
     tagline: 'Your news, tailored to your interests.', signIn: 'Sign in', signUp: 'Create an account',
     registerTitle: 'Create your account', registerSubtitle: 'Personalize your news feed in just a few moments.',
     noAccount: 'Don’t have an account yet?', hasAccount: 'Already have an account?',
@@ -112,6 +122,8 @@ const en: typeof fr = {
     passwordHelper: 'At least 8 characters, including an uppercase letter, a number and a special character.',
   },
   preferences: {
+    contentHint: 'Select one or two languages.', keywordHint: 'Specific keywords may reduce the number of results.',
+    topicsHint: 'Select the topics you are interested in.',
     title: 'Your preferences', description: 'Fine-tune the news you want to receive.',
     languages: 'Content languages', topics: 'Interests', keywords: 'Keywords',
     optionalKeywords: 'Optional: add more specific topics.', loading: 'Loading your preferences…',
@@ -131,6 +143,8 @@ const en: typeof fr = {
   },
   contentLanguages: { fr: 'French', en: 'English' },
   feed: {
+    refresh: 'Refresh news',
+    quotaTitle: 'Refresh limit reached',
     title: 'Your news', subtitle: 'Your selection, tailored to your interests.', loading: 'Loading your news…',
     emptyTitle: 'No articles found', emptyMessage: 'No articles match your current preferences.',
     window: 'News from the last 7 days', updatedToday: (time) => `Updated at ${time}`,

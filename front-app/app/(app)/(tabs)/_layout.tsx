@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
-import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLocale } from '@/components/preferences/locale-context';
 import { colors, spacing } from '@/theme/tokens';
@@ -11,42 +11,34 @@ const tabIcons = {
   saved: { active: 'bookmark', inactive: 'bookmark-outline' },
 } as const;
 
-const isWeb = Platform.OS === 'web';
-
 export default function TabsLayout() {
   const { copy } = useLocale();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={({ route }) => ({
         headerShown: false,
-        ...(isWeb
-          ? {
-              tabBarLabelPosition: 'below-icon' as const,
-              tabBarShowLabel: true,
-            }
-          : {}),
-        tabBarActiveTintColor: colors.primary,
+        tabBarPosition: 'bottom',
+        tabBarLabelPosition: 'below-icon',
+        tabBarShowLabel: true,
+        tabBarActiveTintColor: colors.brandRed,
         tabBarInactiveTintColor: colors.iconDefault,
         tabBarLabelStyle: {
           fontFamily: 'Inter_500Medium',
           fontSize: 12,
+          lineHeight: 16,
           marginTop: spacing.xs,
         },
         tabBarStyle: {
-          ...(isWeb
-            ? {
-                alignSelf: 'center',
-                maxWidth: 620,
-                width: '100%',
-              }
-            : {}),
+          height: 66 + insets.bottom,
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
           paddingTop: spacing.xs,
         },
         tabBarIcon: ({ color, focused, size }) => {
-          const iconColor = color === null || typeof color === 'number' ? colors.iconDefault : color;
+          const iconColor =
+            color === null || typeof color === 'number' ? colors.iconDefault : color;
 
           return (
             <Ionicons
@@ -57,9 +49,18 @@ export default function TabsLayout() {
           );
         },
       })}>
-      <Tabs.Screen name="home" options={{ title: copy.common.home }} />
-      <Tabs.Screen name="saved" options={{ title: copy.common.saved }} />
-      <Tabs.Screen name="profile" options={{ title: copy.common.profile }} />
+      <Tabs.Screen
+        name="home"
+        options={{ title: copy.common.home, tabBarLabel: copy.common.home }}
+      />
+      <Tabs.Screen
+        name="saved"
+        options={{ title: copy.common.saved, tabBarLabel: copy.common.saved }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{ title: copy.common.profile, tabBarLabel: copy.common.profile }}
+      />
     </Tabs>
   );
 }

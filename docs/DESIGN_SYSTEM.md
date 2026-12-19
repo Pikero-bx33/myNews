@@ -9,47 +9,43 @@ only and mobile-first.
 
 Avoid heavy gradients, elevated or bubble-like cards, strong shadows, dense
 border treatments and social-network visual clutter. Prefer white surfaces on
-a very light neutral background, restrained blue accents and generous
+a warm-white background, ink-black actions, restrained red accents and generous
 whitespace.
 
 ## Source of truth
 
 The implementation tokens live in
 `front-app/theme/tokens.ts`. New or redesigned screens must consume these
-tokens rather than introducing local equivalents. Existing screens will be
-migrated incrementally in later visual blocks; Sprint 5A deliberately does
-not restyle them.
+tokens rather than introducing local equivalents. Sprint 11 applies these tokens across the signed-out, onboarding and authenticated screens.
 
 ## Color
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `background` | `#F9FAFB` | Screen background |
+| `background` | `#F8F7F5` | Screen background |
 | `surface` | `#FFFFFF` | Cards, sheets and controls |
-| `primary` | `#2563EB` | Main action, selected state, active navigation icon |
-| `primaryLight` | `#3B82F6` | Secondary blue emphasis when needed |
-| `primarySoft` | `#DBEAFE` | Soft selected background and information emphasis |
-| `textPrimary` | `#111827` | Titles and main body copy |
-| `textSecondary` | `#6B7280` | Metadata and supporting copy |
-| `textMuted` | `#9CA3AF` | Low-priority, non-interactive information |
-| `iconDefault` | `#6B7280` | Inactive functional icons |
-| `iconActive` | `#2563EB` | Active or selected functional icons |
-| `border` | `#E5E7EB` | Delicate separators and control outlines |
+| `primary` | `#111111` | Solid main action |
+| `primaryLight` | `#303030` | Pressed primary button |
+| `primarySoft` | `#FCE9ED` | Soft red selection and informational background |
+| `textPrimary` | `#111111` | Titles and main body copy |
+| `textSecondary` | `#575757` | Metadata and supporting copy |
+| `textMuted` | `#777777` | Low-priority, non-interactive information |
+| `iconDefault` | `#575757` | Inactive functional icons |
+| `iconActive` | `#DC0028` | Active or selected functional icons |
+| `border` | `#DAD8D5` | Delicate separators and control outlines |
 | `success` | `#10B981` | Confirmed success only |
-| `error` | `#EF4444` | Errors and destructive feedback only |
-| `brandBlack` | `#0B0B0D` | myNews wordmark and brand artwork only |
-| `brandRed` | `#FF1F3D` | myNews brand accent only |
+| `favoriteActive` | `#2563EB` | Saved article action |
+| `readActive` | `#15803D` | Read article action |
+| `error` | `#BC0024` | Errors and destructive feedback only |
+| `brandBlack` | `#111111` | Ink-black brand and primary actions |
+| `brandRed` | `#DC0028` | Links, selections and active navigation |
 
-Blue communicates navigation and action; it must not be used as a general
-background. Brand red and black identify myNews; they do not replace blue for
-CTAs, links, selected states or navigation. Color is never the only indicator
-of an error, selected state or read state.
+Black anchors primary actions and editorial typography. Red highlights selected controls, links and navigation. Checkmarks, text and icons communicate selection, read states and feedback.
 
 ## Brand identity
 
 `assets/branding/mynews-logo.png` is the horizontal logo for light surfaces.
-Use it sparingly in prominent branding contexts: the Login and Register
-headers, and the compact Home header. Preserve its 3:1 ratio with `contain`;
+Use it sparingly in prominent branding contexts: Welcome, the Login and Register headers, onboarding and the compact Home header. Preserve its 3:1 ratio with `contain`;
 it is decorative when adjacent text already identifies the context.
 
 `mynews-logo-inverse.png` is reserved for an existing dark surface. No current
@@ -57,7 +53,7 @@ screen uses it. `mynews-mark.png` remains available for future compact brand
 contexts and must not replace functional product icons.
 
 The web favicon and the Expo splash image use their dedicated branding assets.
-The splash is a centered `contain` logo over `#F9FAFB`. The current app-icon
+The splash is a centered `contain` logo over `#F8F7F5`. The current app-icon
 asset has transparent pixels, so it is not yet suitable for the required
 opaque iOS app icon; keep the existing native icon configuration until an
 opaque square asset is supplied. Android keeps its existing adaptive-icon
@@ -68,15 +64,14 @@ assets until dedicated adaptive artwork is prepared.
 Inter is loaded once in the root layout using the existing Expo font packages:
 Regular (400), Medium (500), SemiBold (600) and Bold (700). The root waits for
 those files before rendering the application, avoiding a fallback-font flash.
-Screen styles will adopt the corresponding `fontFamily` values progressively
-during their dedicated visual migrations.
+Screen styles use the shared typography values.
 
 | Style | Size / line height | Weight | Typical use |
 | --- | --- | --- | --- |
-| `display` | 28 / 34 | 700 | Exceptional top-level editorial emphasis |
+| `display` | 32 / 38 | 700 | Exceptional top-level editorial emphasis |
 | `screenTitle` | 24 / 30 | 700 | Screen title |
-| `sectionTitle` | 20 / 26 | 600 | Section heading |
-| `cardTitle` | 18 / 24 | 600 | Article title |
+| `sectionTitle` | 20 / 26 | 700 | Section heading |
+| `cardTitle` | 18 / 24 | 700 | Article title |
 | `body` | 16 / 24 | 400 | Main readable text |
 | `bodySecondary` | 15 / 22 | 400 | Descriptions and metadata groups |
 | `caption` | 12 / 16 | 500 | Source, date and compact labels |
@@ -105,46 +100,47 @@ border or elevation through interaction or meaningful grouping.
 Use the existing `@expo/vector-icons` / Ionicons direction for product icons.
 Icons are functional, familiar and paired with labels where an action could be
 ambiguous. Default icons use `textSecondary`; selected navigation or primary
-actions use `primary`. Preserve a practical minimum touch target of 44 × 44 pt
+actions use `brandRed` or `primary` according to their emphasis. Preserve a practical minimum touch target of 44 × 44 pt
 around icon-only actions.
 
 ## Shared UI patterns
 
-These rules describe current component families and the next implementation
-targets; Sprint 5A does not add an unused component library.
+These patterns are implemented in shared React Native components.
 
 ### Actions and buttons
 
 - Primary action: solid `primary` surface, white `button` text, radius `md`.
-- Secondary action: `surface` with a `border` outline and `textPrimary` label.
-- Text action: no container, `primary` label, reserved for low-emphasis flows.
+- Secondary action: red outline and red label.
+- Text action: no container, `brandRed` label, reserved for low-emphasis flows.
 - Disabled controls reduce emphasis and remain readable; they are not the only
   way to communicate why an action is unavailable.
 
-The implemented `PrimaryButton` supplies a 48 pt primary action with loading
+The implemented `PrimaryButton` supplies a 52 pt primary action with loading
 and disabled states. `TextButton` is used for secondary navigation and a
 destructive session action. `FormField` pairs a persistent visible label with
 one native input and a clear focus border; it is intentionally not a form
 framework.
 
-### Chips
+### Language and topic selection
 
-The existing selectable chip is used for preference selection. Its inactive
-state is a white surface with border; its selected state uses `primarySoft`, a
-`primary` border or icon, and a text label that remains legible. Selection
-must be understandable without color alone (checkmark, icon or explicit
-state where relevant).
-
-The selected implementation adds a checkmark, so the selected state is not
-communicated by color alone.
+The interface language uses a segmented control. Content languages have
+independent selection controls. TopicGrid presents the existing nine topics as
+photographic tiles with visible checkmarks and red selected outlines.
+Topic photographs and the onboarding introduction are bundled JPG assets
+under `front-app/assets/topics`, derived from the approved design concepts.
 
 ### Article cards
 
-Article cards prioritize source/date, title, then optional description and
-image. Images use a stable 16:9 crop. Cards remain clean editorial surfaces:
-one subtle border, no heavy shadow, no nested cards and no decorative
-gradients. The Favorite and Read controls are icon-only 44 × 44 pt targets
-with accessible labels and a subtle pressed background.
+Home presents the first article as the editorial lead with a large image,
+metadata, headline and optional excerpt. Follow-up articles use compact rows
+with full-width topic, source and date metadata, a headline and actions on the
+left, and a right-aligned thumbnail. Compact headlines use at most three lines
+with tail ellipsis and a smaller font for longer titles. Home's follow-up
+articles and Saved share the white compact card with a subtle outline and
+rounded corners.
+Favorite and Read controls are
+separate 44 × 44 pt targets with accessible labels. Article images use the
+provider images with a neutral fallback.
 
 ### Read and Favorite states
 
@@ -152,14 +148,14 @@ Read and Favorite are independent states. An unread article keeps its normal
 contrast and strong title with an inactive read check. A read article uses a
 slightly softer title or metadata contrast and an active check; it must never
 become difficult to read. A non-favorited article uses a bookmark outline; a
-favorited article uses a filled bookmark in `primary`. The product vocabulary
+favorited article uses a white bookmark on a blue selected background. A read
+article uses a white check on a green selected background. The product vocabulary
 remains “Favorite”, even when the control is represented by that bookmark.
 
 ### Feedback states
 
 Loading uses a clear progress indicator and a stable layout. Empty states
-state what is missing and offer one relevant next action when available. Error
-states name the problem in plain French and offer retry where it is safe.
+state what is missing and offer one relevant next action when available. Error states use a branded heading and an icon, name the problem in French or English, and offer retry where it is safe. Quota exhaustion offers access to Saved and manual retry. Inline notices preserve the visible articles when a refresh fails.
 Success feedback uses `success` sparingly and never as the sole confirmation.
 Pressed states use a subtle, momentary contrast change without shifting the
 layout. Selected states use color plus a visible selection cue. Disabled states
@@ -167,10 +163,7 @@ remain readable and explain unavailable important actions in nearby text.
 
 ## Navigation
 
-Bottom navigation is the primary authenticated navigation. The active tab uses
-`primary`; inactive tabs use `textSecondary`; its surface is white with a
-subtle top border. The root navigation theme is light and uses the shared
-tokens so system navigation surfaces cannot conflict with app screens.
+Three authenticated tabs use red for the active state and neutral text for inactive tabs. All platforms use bottom navigation and the same single-column mobile screen layouts. On Web below 640 px, the application fills the browser viewport. At 640 px and above, a centered, 420 px wide simulated phone frame with a dark bezel, decorative camera and home indicator surrounds the application. Its height follows the available viewport up to 880 px. Scrolling takes place inside the application; resizing the browser preserves the active route. The Web frame is implemented in the platform-specific `app-viewport.web.tsx` and CSS. Home exposes an explicit refresh icon on Web because the native refresh gesture is unavailable there. The root navigation theme uses shared light tokens.
 
 ## Accessibility
 

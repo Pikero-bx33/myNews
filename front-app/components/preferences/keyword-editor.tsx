@@ -43,7 +43,11 @@ export function KeywordEditor({ keywords, onChangeKeywords }: KeywordEditorProps
             value={keyword}
           />
         </View>
-        <PrimaryButton disabled={!keyword.trim()} label={copy.preferences.add} onPress={addKeyword} />
+        <PrimaryButton
+          disabled={!keyword.trim()}
+          label={copy.preferences.add}
+          onPress={addKeyword}
+        />
       </View>
       {keywords.length > 0 ? (
         <View style={styles.keywords}>
@@ -52,9 +56,13 @@ export function KeywordEditor({ keywords, onChangeKeywords }: KeywordEditorProps
               accessibilityLabel={copy.preferences.removeKeyword(item)}
               accessibilityRole="button"
               key={item}
-              onPress={() => onChangeKeywords(keywords.filter((keywordItem) => keywordItem !== item))}
+              onPress={() =>
+                onChangeKeywords(keywords.filter((keywordItem) => keywordItem !== item))
+              }
               style={({ pressed }) => [styles.keyword, pressed && styles.keywordPressed]}>
-              <Text style={styles.keywordLabel}>{item} ×</Text>
+              <Text style={styles.keywordLabel}>
+                {item} <Text style={styles.remove}>×</Text>
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -74,7 +82,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
   },
-  keywordLabel: { ...typography.caption, color: colors.primary },
+  keywordLabel: { ...typography.body, fontFamily: 'Inter_600SemiBold', color: colors.textPrimary },
+  remove: { color: colors.brandRed },
   keywordPressed: { opacity: 0.7 },
   keywords: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
 });

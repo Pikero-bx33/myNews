@@ -50,7 +50,7 @@ The backend creates and validates the session. The Expo client keeps the session
 | `back-api/api/src/app.ts` | Backend | Mounts Better Auth before `express.json()` at `/api/v1/auth/*splat`. |
 | `front-app/lib/auth-client.ts` | Mobile | Creates the Better Auth React client, points it to the Express auth base path, and configures Secure Store through the Expo client plugin. |
 | `front-app/app/_layout.tsx` | Mobile | Calls `authClient.useSession()` and protects the `(auth)` and `(app)` route groups. |
-| `front-app/app/(auth)/_layout.tsx` | Mobile | Provides the stack navigator for Login and Register. |
+| `front-app/app/(auth)/_layout.tsx` | Mobile | Provides the stack navigator for Welcome, Login and Register. |
 | `front-app/app/(auth)/login.tsx` | Mobile | Collects email/password and calls `authClient.signIn.email(...)`. |
 | `front-app/app/(auth)/register.tsx` | Mobile | Collects name/email/password and calls `authClient.signUp.email(...)`. |
 | `front-app/app/(app)/_layout.tsx` | Mobile | Provides the stack navigator for authenticated screens. |
@@ -124,7 +124,7 @@ This is why the iPhone can return directly to the authenticated area after Expo 
 3. Better Auth ends or invalidates the active server-side session according to its session handling.
 4. The Expo client removes the associated stored credentials from Secure Store.
 5. `useSession()` no longer returns a session.
-6. The root `Stack.Protected` guard removes `(app)` and makes `(auth)` available. The user returns to Login automatically.
+6. The root `Stack.Protected` guard removes `(app)` and makes `(auth)` available. The user returns to Welcome automatically.
 
 ## Auth routing
 

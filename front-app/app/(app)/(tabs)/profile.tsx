@@ -7,7 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocale } from '@/components/preferences/locale-context';
 import { getAuthErrorKey } from '@/lib/api/errors';
 import type { ErrorKey } from '@/data/ui';
-import { BrandLogo } from '@/components/branding/brand-logo';
+import { ScreenHeading } from '@/components/ui/screen-heading';
+import { InlineNotice } from '@/components/ui/inline-notice';
+import { PrimaryButton } from '@/components/ui/primary-button';
 import { WebContentContainer } from '@/components/ui/web-content-container';
 import { authClient } from '@/lib/auth-client';
 import { colors, radius, spacing, typography } from '@/theme/tokens';
@@ -34,102 +36,135 @@ export default function ProfileScreen() {
     }
   };
 
+  const initials = userName
+    ?.split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={[styles.container, { paddingBottom: insets.bottom + spacing.xl, paddingTop: insets.top + spacing.xl }]}>
-      <WebContentContainer maxWidth={560} style={styles.content}>
-        <View style={styles.header}>
+      contentContainerStyle={[
+        styles.container,
+        { paddingTop: insets.top + spacing.lg, paddingBottom: spacing.xxl },
+      ]}>
+      <WebContentContainer maxWidth={650} style={styles.content}>
+        <ScreenHeading branded title={copy.common.profile} />
+        <View style={[styles.section, styles.account]}>
+          <View style={styles.avatar}>
+            {initials ? (
+              <Text style={styles.initials}>{initials}</Text>
+            ) : (
+              <Ionicons
+                name="person-outline"
+                size={28}
+                color={colors.textPrimary}
+                accessible={false}
+              />
+            )}
+          </View>
+          <View style={styles.accountCopy}>
+            <Text style={styles.accountName}>{userName || copy.profile.account}</Text>
+            <Text style={styles.email}>{session?.user.email ?? copy.profile.unavailableEmail}</Text>
+          </View>
+        </View>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{copy.common.preferences}</Text>
+          <View style={styles.divider} />
           <Pressable
-            accessibilityLabel={copy.common.home}
             accessibilityRole="button"
-            onPress={() => router.replace('/home')}
-            style={({ pressed }) => [styles.logoButton, pressed && styles.logoButtonPressed]}>
-            <BrandLogo width={144} />
-          </Pressable>
-          <Text style={styles.title}>{userName ? copy.profile.title(userName) : copy.common.profile}</Text>
-        </View>
-        <View style={styles.section}>
-          <Text style={styles.label}>{copy.profile.account}</Text>
-          <Text style={styles.email}>{session?.user.email ?? copy.profile.unavailableEmail}</Text>
-        </View>
-        <View style={styles.section}>
-          <Text style={styles.label}>{copy.common.preferences}</Text>
-          <Pressable
             accessibilityHint={copy.profile.editHint}
-            accessibilityRole="button"
             onPress={() => router.push('/preferences/edit')}
-            style={({ pressed }) => [styles.preferenceRow, pressed && styles.preferenceRowPressed]}>
-            <View style={styles.preferenceCopy}>
-              <Text style={styles.preferenceTitle}>{copy.profile.editPreferences}</Text>
-              <Text style={styles.preferenceDescription}>{copy.profile.preferencesDescription}</Text>
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+            <Ionicons
+              name="options-outline"
+              size={26}
+              color={colors.textPrimary}
+              accessible={false}
+            />
+            <View style={styles.rowCopy}>
+              <Text style={styles.rowTitle}>{copy.profile.editPreferences}</Text>
+              <Text style={styles.description}>{copy.profile.preferencesDescription}</Text>
             </View>
-            <Ionicons accessible={false} color={colors.iconDefault} name="chevron-forward" size={20} />
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={colors.iconDefault}
+              accessible={false}
+            />
           </Pressable>
-        </View>
-        <View style={styles.section}>
+          <View style={styles.divider} />
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/about')}
-            style={({ pressed }) => [styles.preferenceRow, pressed && styles.preferenceRowPressed]}>
-            <View style={styles.preferenceCopy}>
-              <Text style={styles.preferenceTitle}>{copy.common.about}</Text>
-              <Text style={styles.preferenceDescription}>{copy.profile.aboutDescription}</Text>
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+            <Ionicons
+              name="information-circle-outline"
+              size={26}
+              color={colors.textPrimary}
+              accessible={false}
+            />
+            <View style={styles.rowCopy}>
+              <Text style={styles.rowTitle}>{copy.common.about}</Text>
+              <Text style={styles.description}>{copy.profile.aboutDescription}</Text>
             </View>
-            <Ionicons accessible={false} color={colors.iconDefault} name="chevron-forward" size={20} />
+            <Ionicons
+              name="chevron-forward"
+              size={20}
+              color={colors.iconDefault}
+              accessible={false}
+            />
           </Pressable>
         </View>
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ busy: isSigningOut, disabled: isSigningOut }}
-            disabled={isSigningOut}
-            onPress={() => void signOut()}
-            style={({ pressed }) => [styles.signOutButton, isSigningOut && styles.signOutButtonDisabled, pressed && !isSigningOut && styles.signOutButtonPressed]}>
-            <Text style={styles.signOutButtonText}>{isSigningOut ? copy.profile.signingOut : copy.profile.signOut}</Text>
-          </Pressable>
-        </View>
-        {errorMessage ? <Text style={styles.error}>{copy.errors[errorMessage]}</Text> : null}
+        <PrimaryButton
+          iconName="log-out-outline"
+          variant="outline"
+          loading={isSigningOut}
+          label={isSigningOut ? copy.profile.signingOut : copy.profile.signOut}
+          onPress={() => void signOut()}
+        />
+        {errorMessage ? <InlineNotice error message={copy.errors[errorMessage]} /> : null}
       </WebContentContainer>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  actions: { width: '100%' },
-  container: { flexGrow: 1, paddingHorizontal: spacing.xl },
+  scroll: { flex: 1, backgroundColor: colors.background },
+  container: { flexGrow: 1, paddingHorizontal: spacing.lg },
   content: { gap: spacing.xl },
-  email: { ...typography.body },
-  error: { ...typography.bodySecondary, color: colors.error },
-  header: { gap: spacing.sm },
-  label: { ...typography.caption },
-  logoButton: { alignSelf: 'center', marginBottom: spacing.xl },
-  logoButtonPressed: { opacity: 0.7 },
-  preferenceCopy: { flex: 1, gap: spacing.xs },
-  preferenceDescription: { ...typography.bodySecondary },
-  preferenceRow: { alignItems: 'center', flexDirection: 'row', gap: spacing.md, minHeight: 56 },
-  preferenceRowPressed: { opacity: 0.7 },
-  preferenceTitle: { ...typography.body, fontFamily: 'Inter_600SemiBold' },
-  scroll: { backgroundColor: colors.background, flex: 1 },
   section: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
     borderRadius: radius.md,
     borderWidth: 1,
-    gap: spacing.sm,
+    borderColor: colors.border,
     padding: spacing.lg,
   },
-  signOutButton: {
+  account: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  avatar: {
+    width: 58,
+    height: 58,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.textPrimary,
     alignItems: 'center',
-    backgroundColor: colors.error,
-    borderRadius: radius.md,
     justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: spacing.lg,
-    marginTop: 20
   },
-  signOutButtonDisabled: { opacity: 0.6 },
-  signOutButtonPressed: { opacity: 0.8 },
-  signOutButtonText: { ...typography.button, color: colors.surface },
-  title: { ...typography.screenTitle },
+  initials: { ...typography.sectionTitle },
+  accountCopy: { flex: 1, gap: spacing.xs },
+  accountName: { ...typography.sectionTitle },
+  email: { ...typography.bodySecondary },
+  sectionTitle: { ...typography.sectionTitle, paddingBottom: spacing.md },
+  divider: { height: 1, backgroundColor: colors.border },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.lg,
+    minHeight: 64,
+  },
+  rowCopy: { flex: 1, gap: spacing.xs },
+  rowTitle: { ...typography.body, fontFamily: 'Inter_700Bold' },
+  description: { ...typography.bodySecondary },
+  pressed: { opacity: 0.65 },
 });

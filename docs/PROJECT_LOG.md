@@ -1,6 +1,36 @@
 # Project Log
 
-Upcoming sprints 8–11 are tracked in the [project roadmap](../README.md#roadmap). Record implementation decisions and validation results here as each sprint or meaningful block is completed.
+Sprints 8–11 are tracked in the [project roadmap](../README.md#roadmap). Record implementation decisions and validation results here as each sprint or meaningful block is completed.
+
+## 2026-12-19 — Sprint 11: production release approval and checks
+
+**User validation:** The user approved the completed redesign for production. Final polish includes localized bottom navigation labels, shared white compact article cards, blue Favorite and green Read controls with smaller visible icons, a centered Sign out label, consistent language toggles and Profile back controls.
+
+**Release checks:** Backend TypeScript, build and all six regression tests passed; frontend TypeScript, lint and Web export passed using the public API URL. The export contains the expected Web device frame and Welcome route, and the JavaScript bundles contain the public API address with no development API addresses or backend secrets. The existing Render production API responds to health and session requests; the protected preferences endpoint returns 401 without a session. The exact deployed Web origin is authorized by production CORS, while localhost and an unrelated origin receive no authorization. Local development environments remain separate and ignored by Git.
+
+**Production targets:** [Web](https://app.mynewsfeed.fyi) and [API](https://api.mynewsfeed.fyi). Release includes the Sprint 8–10B commits and Sprint 11. Full authenticated production feed testing remains subject to provider quota and user validation.
+
+## 2026-12-18 — Sprint 11: Web smartphone presentation (follow-up)
+
+**Goal:** Keep the approved mobile interface consistent across native and mobile Web and present it in a simulated smartphone on desktop.
+
+**Changes:** The user confirmed the overall native design and refined the Sign out button (centered label, red icon on the left). The Web-specific root viewport now fills narrow browser windows and displays the same mobile app in a centered phone frame from 640 px. The previous desktop-only sidebar, grids and split authentication forms were replaced by the shared mobile layouts. Home has an explicit refresh button on Web, reusing the existing cached feed request.
+
+**Verification:** Frontend TypeScript, lint, Web static export, iOS bundle export and six existing regression tests passed. The exported HTML for the major routes references the generated responsive CSS and contains the device wrapper. Browser visual validation was blocked by the unavailable browser access host.
+
+**Pending:** Visually validate the framed desktop app and full-width mobile Web, including scrolling at laptop heights and the Web refresh button.
+
+**Local Web follow-up:** Diagnosed a missing CORS allowlist for the Expo dev server. Configured the exact localhost and LAN origins in the ignored local environment, added an optional localhost-only Web API URL and selected same-site session cookies for HTTP development. HTTPS production keeps secure cookies. Replaced the deprecated Expo Router initial-route setting with an anchor. Live local session GET and sign-in preflight returned credentialed CORS headers; an unlisted origin received no permission headers. Backend build, frontend checks and all six regression tests passed.
+
+## 2026-12-18 — Sprint 11: editorial redesign and responsive Web (implementation block)
+
+**Goal:** Implement the eleven user-approved native concepts and extend the same visual identity to Web.
+
+**Changes:** Added Welcome and shared authentication tabs, renewed the black/red/warm-white design tokens and components, introduced photographic topic tiles with bundled assets, and restyled all three onboarding steps, Home, Saved, Profile, Preferences and About. Home uses a lead story and compact follow-up articles. Loading, empty, quota and error states use the shared branded feedback components in both interface languages. Web uses constrained content and form widths, desktop authentication columns, a left navigation rail from 980 px and two-column article lists from 1050 px. The existing Better Auth, interface locale, preference, feed-cache and article-state mechanisms remain in use.
+
+**Verification:** Frontend TypeScript and lint, Web static export and six existing backend regression tests passed. No live news-provider requests were required. Browser visual validation was blocked by the unavailable browser access host.
+
+**Pending:** Validate the implemented screens and navigation on iPhone, Android and Web at mobile, tablet and desktop widths, including the quota state, saved/read controls, language changes and preference-triggered refresh. The approved visual references are in [docs/screens/sprint-11](screens/sprint-11/).
 
 ## 2026-12-18 — Sprint 10B: French and English interface (implementation block)
 

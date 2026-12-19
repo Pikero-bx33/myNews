@@ -14,7 +14,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-reanimated';
 
 import { authClient } from '@/lib/auth-client';
+import { BrandLogo } from '@/components/branding/brand-logo';
 import { LocaleProvider, useLocale } from '@/components/preferences/locale-context';
+import { AppViewport } from '@/components/ui/app-viewport';
 import { store } from '@/store/store';
 import { colors } from '@/theme/tokens';
 
@@ -32,7 +34,13 @@ const navigationTheme = {
 };
 
 export default function RootLayout() {
-  return <LocaleProvider><RootNavigator /></LocaleProvider>;
+  return (
+    <LocaleProvider>
+      <AppViewport>
+        <RootNavigator />
+      </AppViewport>
+    </LocaleProvider>
+  );
 }
 
 function RootNavigator() {
@@ -53,7 +61,8 @@ function RootNavigator() {
     return (
       <SafeAreaProvider>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator />
+          <BrandLogo width={180} />
+          <ActivityIndicator color={colors.brandRed} />
         </View>
       </SafeAreaProvider>
     );
@@ -67,7 +76,7 @@ function RootNavigator() {
             <Stack.Protected guard={!session}>
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
             </Stack.Protected>
-            <Stack.Protected guard={Boolean(session)} redirectTo="/login">
+            <Stack.Protected guard={Boolean(session)} redirectTo="/welcome">
               <Stack.Screen name="(app)" options={{ headerShown: false }} />
             </Stack.Protected>
           </Stack>
@@ -84,5 +93,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     flex: 1,
     justifyContent: 'center',
+    gap: 24,
   },
 });

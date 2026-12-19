@@ -311,7 +311,7 @@ One user should normally have one preferences document.
 
 ### Interface language
 
-The frontend follows the portfolio's typed content pattern: `front-app/data/ui.ts` exports `uiText[locale]` for `fr` and `en`. The root `LocaleProvider` exposes the active dictionary via React Context. It restores the local selection using Secure Store on native and local storage on Web before displaying the application. This is separate from authentication storage. In an authenticated session, the preferences API restores or saves an optional `interfaceLanguage` account field. The account selection takes precedence when present, and existing accounts without it keep their local selection until they save preferences. Sign In, Sign Up and onboarding use the device selection before preferences exist.
+The frontend follows the portfolio's typed content pattern: `front-app/data/ui.ts` exports `uiText[locale]` for `fr` and `en`. The root `LocaleProvider` exposes the active dictionary via React Context. It restores the local selection using Secure Store on native and local storage on Web before displaying the application. This is separate from authentication storage. In an authenticated session, the preferences API restores or saves an optional `interfaceLanguage` account field. The account selection takes precedence when present, and existing accounts without it keep their local selection until they save preferences. Welcome, Sign In, Sign Up and onboarding use the device selection before preferences exist.
 
 The language of the UI is separate from `contentLanguages`. Changing only the UI language updates text and date formatting without invalidating the feed or changing article content. API errors use stable application keys translated by the frontend.
 
@@ -493,7 +493,7 @@ It should not know whether the external provider is GNews, NewsAPI, TheNewsAPI o
 
 This separation makes it easier to replace the provider later.
 
-The authenticated mobile navigation uses three Expo Router tabs: Home (personalized feed), Saved (persisted favorites), and Profile (account foundation). Home keeps its editorial feed data locally and requests the feed API on initial load, explicit pull-to-refresh, or the first return to Home after preferences are saved. Saved reads `GET /api/v1/favorites` on focus, so it uses persisted MongoDB data without triggering TheNewsAPI.
+The authenticated navigation uses three Expo Router tabs: Home (personalized feed), Saved (persisted favorites), and Profile (account foundation). On desktop Web, the platform-specific viewport wrapper frames the same mobile tabs and screens in a centered simulated phone shell. The frame uses CSS media queries and preserves the router and session state when the window resizes. Home keeps its editorial feed data locally and requests the feed API on initial load, explicit pull-to-refresh (native) or the refresh button (Web), or the first return to Home after preferences are saved. Saved reads `GET /api/v1/favorites` on focus, so it uses persisted MongoDB data without triggering TheNewsAPI.
 
 Redux is used only for the shared in-memory `ArticleUserState` map (`articleId → favorite/read/timestamps`) consumed by Home and Saved. Feed articles, favorites lists, loading states, errors, preferences, and authentication remain outside Redux. API responses hydrate the map and successful toggles replace one entry; MongoDB remains the durable source of truth and no Redux persistence is used.
 
@@ -992,6 +992,7 @@ Conceptual navigation structure:
 App
 │
 ├── Auth
+│   ├── Welcome
 │   ├── Login
 │   └── Register
 │

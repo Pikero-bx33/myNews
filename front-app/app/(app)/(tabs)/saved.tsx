@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,15 +8,21 @@ import { useLocale } from '@/components/preferences/locale-context';
 import { getErrorKey } from '@/lib/api/errors';
 import type { ErrorKey } from '@/data/ui';
 import { ArticleCard } from '@/components/feed/article-card';
-import { BrandLogo } from '@/components/branding/brand-logo';
+import { ScreenHeading } from '@/components/ui/screen-heading';
+import { ScreenState } from '@/components/ui/screen-state';
+import { InlineNotice } from '@/components/ui/inline-notice';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getWebContentContainerStyle } from '@/components/ui/web-content-container';
 import { updateArticleState, type ArticleUserState } from '@/lib/api/articles';
 import { getFavorites } from '@/lib/api/favorites';
 import type { FeedArticle } from '@/lib/api/feed';
-import { hydrateArticleStates, setArticleState, toArticleStatesById } from '@/store/article-states-slice';
+import {
+  hydrateArticleStates,
+  setArticleState,
+  toArticleStatesById,
+} from '@/store/article-states-slice';
 import type { AppDispatch, RootState } from '@/store/store';
-import { colors, radius, spacing, typography } from '@/theme/tokens';
+import { colors, spacing } from '@/theme/tokens';
 
 export default function SavedScreen() {
   const insets = useSafeAreaInsets();
@@ -37,9 +43,7 @@ export default function SavedScreen() {
       setArticles(nextArticles);
       dispatch(hydrateArticleStates(toArticleStatesById(nextArticles)));
     } catch (error) {
-      setErrorMessage(
-        getErrorKey(error, 'savedLoad'),
-      );
+      setErrorMessage(getErrorKey(error, 'savedLoad'));
     } finally {
       setIsLoading(false);
     }
@@ -65,43 +69,31 @@ export default function SavedScreen() {
           );
         }
       } catch (error) {
-        setActionError(
-          getErrorKey(error, 'articleUpdate'),
-        );
+        setActionError(getErrorKey(error, 'articleUpdate'));
       }
     },
     [dispatch],
   );
 
-  if (isLoading) {
+  if (isLoading)
+    return <ScreenState title={copy.saved.title} message={copy.saved.loading} loading />;
+  if (errorMessage)
     return (
-      <View style={styles.centeredContainer}>
-        <ActivityIndicator color={colors.primary} size="large" />
-        <Text style={styles.loadingText}>{copy.saved.loading}</Text>
-      </View>
+      <ScreenState
+        title={copy.saved.title}
+        heading={copy.common.unavailable}
+        message={copy.errors[errorMessage]}
+        action={{ label: copy.common.retry, onPress: () => void loadFavorites() }}
+      />
     );
-  }
-
-  if (errorMessage) {
-    return (
-      <View style={styles.centeredContainer}>
-        <Text style={styles.error}>{copy.errors[errorMessage]}</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => void loadFavorites()}
-          style={({ pressed }) => [styles.retryButton, pressed && styles.retryButtonPressed]}>
-          <Text style={styles.retryButtonText}>{copy.common.retry}</Text>
-        </Pressable>
-      </View>
-    );
-  }
 
   return (
     <FlatList
+      style={styles.list}
       contentContainerStyle={[
         styles.listContent,
-        getWebContentContainerStyle(620),
-        { paddingBottom: insets.bottom + 24, paddingTop: insets.top + 24 },
+        getWebContentContainerStyle(680),
+        { paddingBottom: spacing.xxl, paddingTop: insets.top + spacing.lg },
       ]}
       data={articles}
       keyExtractor={(article) => article.id}
@@ -110,77 +102,37 @@ export default function SavedScreen() {
           iconName="bookmark-outline"
           message={copy.saved.emptyMessage}
           title={copy.saved.emptyTitle}
+          action={{ label: copy.common.home, onPress: () => router.navigate('/home') }}
         />
       }
       ListHeaderComponent={
         <View style={styles.header}>
-          <Pressable
-            accessibilityLabel={copy.common.home}
-            accessibilityRole="button"
-            onPress={() => router.replace('/home')}
-            style={({ pressed }) => [styles.logoButton, pressed && styles.logoButtonPressed]}>
-            <BrandLogo width={144} />
-          </Pressable>
-          <Text style={styles.title}>{copy.saved.title}</Text>
-          <Text style={styles.subtitle}>{copy.saved.subtitle}</Text>
-          {actionError ? <Text style={styles.error}>{copy.errors[actionError]}</Text> : null}
+          <ScreenHeading branded title={copy.saved.title} subtitle={copy.saved.subtitle} />
+          {actionError ? <InlineNotice error message={copy.errors[actionError]} /> : null}
         </View>
       }
       renderItem={({ item }) => {
         const userState: ArticleUserState = articleStatesById[item.id] ?? item.userState;
-        const article = { ...item, userState };
-
         return (
           <ArticleCard
-            article={article}
-            onToggleFavorite={(currentArticle) =>
-              updateSavedArticle(currentArticle, {
-                isFavorite: !currentArticle.userState.isFavorite,
-              })
+            article={{ ...item, userState }}
+            variant="compact"
+            onToggleFavorite={(article) =>
+              updateSavedArticle(article, { isFavorite: !article.userState.isFavorite })
             }
-            onToggleRead={(currentArticle) =>
-              updateSavedArticle(currentArticle, { isRead: !currentArticle.userState.isRead })
+            onToggleRead={(article) =>
+              updateSavedArticle(article, { isRead: !article.userState.isRead })
             }
           />
         );
       }}
       showsVerticalScrollIndicator={false}
-      style={styles.list}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  centeredContainer: {
-    alignItems: 'center',
-    backgroundColor: colors.background,
-    flex: 1,
-    gap: spacing.lg,
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  error: { ...typography.bodySecondary, color: colors.error, textAlign: 'center' },
-  header: { gap: spacing.sm, marginBottom: spacing.xl },
-  list: { flex: 1 },
-  listContent: {
-    backgroundColor: colors.background,
-    flexGrow: 1,
-    gap: spacing.lg,
-    paddingHorizontal: spacing.xl,
-  },
-  loadingText: { ...typography.bodySecondary, textAlign: 'center' },
-  logoButton: { alignSelf: 'center', marginBottom: spacing.xl },
-  logoButtonPressed: { opacity: 0.7 },
-  retryButton: {
-    alignItems: 'center',
-    backgroundColor: colors.primary,
-    borderRadius: radius.md,
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: spacing.lg,
-  },
-  retryButtonPressed: { backgroundColor: colors.primaryLight },
-  retryButtonText: { ...typography.button, color: colors.surface },
-  subtitle: { ...typography.bodySecondary },
-  title: { ...typography.screenTitle },
+  list: { flex: 1, backgroundColor: colors.background },
+  listContent: { flexGrow: 1, gap: spacing.lg, paddingHorizontal: spacing.lg },
+  header: { gap: spacing.lg },
 });

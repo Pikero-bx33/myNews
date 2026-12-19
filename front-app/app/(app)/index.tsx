@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { useLocale } from '@/components/preferences/locale-context';
 import { isLocale, type ErrorKey } from '@/data/ui';
 import { getErrorKey } from '@/lib/api/errors';
-import { PrimaryButton } from '@/components/ui/primary-button';
+import { ScreenState } from '@/components/ui/screen-state';
 import { getPreferences } from '@/lib/api/preferences';
-import { colors, spacing, typography } from '@/theme/tokens';
 
 export default function AppIndex() {
   const { copy, setLocale } = useLocale();
@@ -33,9 +31,7 @@ export default function AppIndex() {
         router.replace(preferences ? '/home' : '/onboarding/languages');
       } catch (error) {
         if (isMounted) {
-          setErrorMessage(
-            getErrorKey(error, 'preferencesCheck'),
-          );
+          setErrorMessage(getErrorKey(error, 'preferencesCheck'));
         }
       } finally {
         if (isMounted) {
@@ -51,34 +47,16 @@ export default function AppIndex() {
     };
   }, [retryCount, setLocale]);
 
-  if (isLoading) {
+  if (isLoading)
     return (
-      <View style={styles.centeredContainer}>
-        <ActivityIndicator color="#2563EB" />
-      </View>
+      <ScreenState title={copy.preferences.title} message={copy.preferences.loading} loading />
     );
-  }
-
   return (
-    <View style={styles.centeredContainer}>
-      <Text style={styles.error}>{errorMessage ? copy.errors[errorMessage] : null}</Text>
-      <PrimaryButton label={copy.common.retry} onPress={() => setRetryCount((count) => count + 1)} />
-    </View>
+    <ScreenState
+      title={copy.preferences.title}
+      heading={copy.common.unavailable}
+      message={copy.errors[errorMessage ?? 'preferencesCheck']}
+      action={{ label: copy.common.retry, onPress: () => setRetryCount((count) => count + 1) }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  centeredContainer: {
-    alignItems: 'center',
-    backgroundColor: colors.background,
-    flex: 1,
-    gap: spacing.lg,
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  error: {
-    ...typography.bodySecondary,
-    color: colors.error,
-    textAlign: 'center',
-  },
-});

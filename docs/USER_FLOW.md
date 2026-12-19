@@ -5,7 +5,8 @@ This document records the user journeys implemented in myNews. It should be upda
 ## Account creation to completed onboarding
 
 ```text
-Register
+Welcome
+→ Register
 → Better Auth creates the user and session
 → authenticated app entry
 → preferences lookup
@@ -20,9 +21,9 @@ Register
 
 ### 1. Register
 
-The user opens the Register screen and submits a name, email address, and password. Better Auth creates the authentication user, email/password account, and session.
+The user chooses Create an account on Welcome and opens the Register screen and submits a name, email address, and password. Better Auth creates the authentication user, email/password account, and session.
 
-Sign In and Register allow the user to switch the interface language between French and English before entering account details. The current device remembers the choice, and the onboarding preferences save it for the account.
+Welcome, Sign In and Register allow the user to switch the interface language between French and English before entering account details. The current device remembers the choice, and the onboarding preferences save it for the account.
 
 Relevant code:
 
@@ -32,7 +33,7 @@ Relevant code:
 
 ### 2. Authenticated app entry
 
-The root layout reads `authClient.useSession()`. A signed-in user can access the `(app)` route group; a signed-out user can access only `(auth)`.
+The root layout reads `authClient.useSession()`. A signed-in user can access the `(app)` route group; a signed-out user can access only `(auth)`, beginning at Welcome.
 
 Relevant code:
 

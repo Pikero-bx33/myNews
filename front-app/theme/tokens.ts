@@ -2,24 +2,26 @@ import type { TextStyle } from 'react-native';
 
 /**
  * Shared visual foundation for the light myNews interface.
- * Screens will adopt these tokens progressively during the visual redesign.
+ * Shared by the signed-out, onboarding and authenticated screens.
  */
 export const colors = {
-  brandBlack: '#0B0B0D',
-  brandRed: '#FF1F3D',
-  background: '#F9FAFB',
+  brandBlack: '#111111',
+  brandRed: '#DC0028',
+  background: '#F8F7F5',
   surface: '#FFFFFF',
-  primary: '#2563EB',
-  primaryLight: '#3B82F6',
-  primarySoft: '#DBEAFE',
-  textPrimary: '#111827',
-  textSecondary: '#6B7280',
-  textMuted: '#9CA3AF',
-  iconDefault: '#6B7280',
-  iconActive: '#2563EB',
-  border: '#E5E7EB',
+  primary: '#111111',
+  primaryLight: '#303030',
+  primarySoft: '#FCE9ED',
+  textPrimary: '#111111',
+  textSecondary: '#575757',
+  textMuted: '#777777',
+  iconDefault: '#575757',
+  iconActive: '#DC0028',
+  border: '#DAD8D5',
   success: '#10B981',
-  error: '#EF4444',
+  favoriteActive: '#2563EB',
+  readActive: '#15803D',
+  error: '#BC0024',
 } as const;
 
 export const spacing = {
@@ -42,8 +44,8 @@ export const typography = {
   display: {
     color: colors.textPrimary,
     fontFamily: 'Inter_700Bold',
-    fontSize: 28,
-    lineHeight: 34,
+    fontSize: 32,
+    lineHeight: 38,
   },
   screenTitle: {
     color: colors.textPrimary,
@@ -53,13 +55,13 @@ export const typography = {
   },
   sectionTitle: {
     color: colors.textPrimary,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Inter_700Bold',
     fontSize: 20,
     lineHeight: 26,
   },
   cardTitle: {
     color: colors.textPrimary,
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: 'Inter_700Bold',
     fontSize: 18,
     lineHeight: 24,
   },
